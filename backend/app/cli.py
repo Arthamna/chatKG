@@ -99,7 +99,7 @@ async def _check() -> int:
             ok = False
             print(f'[fail] {s.llm_provider}: {e}')
     else:
-        print('[skip] API key LLM belum diisi')
+        print('[skip] LLM belum dikonfigurasi (API key atau LLM_PROVIDER=claude-code/codex)')
     return 0 if ok else 1
 
 

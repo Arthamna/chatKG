@@ -123,7 +123,7 @@ export default function AskPage() {
             <span className="text-muted-foreground min-w-0 truncate" title={scope}>{scope}</span>
           </div>
           {health.data && !health.data.llm && (
-            <p className="bg-warning-subtle text-warning m-3 rounded-md px-3 py-2 text-sm">API key LLM belum diisi di backend; periksa konfigurasi provider.</p>
+            <p className="bg-warning-subtle text-warning m-3 rounded-md px-3 py-2 text-sm">LLM belum dikonfigurasi di backend (API key atau login Claude Code/Codex); periksa konfigurasi provider.</p>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto">
             <MessageList messages={messages} loading={loading} loadingText={retryStatus} scope={scope} onSuggest={ask} />

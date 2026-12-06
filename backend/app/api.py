@@ -34,10 +34,16 @@ logger = logging.getLogger(__name__)
 
 
 def _build(settings: Settings):
+    from app.ai.cli_llm import CliError
     from app.kg.graph import build_graphiti
 
     has_llm = settings.llm_configured
-    graphiti, groq_client = build_graphiti(settings, with_llm=has_llm)
+    try:
+        graphiti, groq_client = build_graphiti(settings, with_llm=has_llm)
+    except CliError as e:
+        # A missing agent CLI should not keep the rest of the app from starting.
+        logger.warning('LLM %s tidak tersedia, backend berjalan tanpa LLM: %s', settings.llm_provider, e)
+        graphiti, groq_client = build_graphiti(settings, with_llm=False)
     budget = groq_client.budget if groq_client else None
     return graphiti, groq_client, budget
 
@@ -388,7 +394,7 @@ def _routes(app: FastAPI) -> None:
     async def schema_job(request: Request, kg_id: str, source_id: str, body: SchemaJobIn | None = None):
         await source_for(request, kg_id, source_id)
         if not request.app.state.llm:
-            raise HTTPException(503, 'API key LLM belum diisi; periksa konfigurasi provider')
+            raise HTTPException(503, 'LLM belum dikonfigurasi (API key atau login CLI); periksa konfigurasi provider')
         s: Settings = request.app.state.settings
         model = body.model if body and body.model else s.llm_model
         if model not in s.llm_models:
@@ -436,7 +442,7 @@ def _routes(app: FastAPI) -> None:
     async def start_job(request: Request, kg_id: str, body: JobIn):
         await _kg(request, kg_id)
         if not request.app.state.llm:
-            raise HTTPException(503, 'API key LLM belum diisi; ekstraksi butuh LLM')
+            raise HTTPException(503, 'LLM belum dikonfigurasi; ekstraksi butuh LLM')
         src = await source_for(request, kg_id, body.source_id)
         snapshot = await approved_snapshot(_d(request), src, body.schema_revision)
         return await request.app.state.runner.submit(kg_id, body.source_id, snapshot=snapshot)
@@ -460,7 +466,7 @@ def _routes(app: FastAPI) -> None:
     @app.post('/api/ingest-jobs/{job_id}/retry', status_code=202)
     async def retry_job(request: Request, job_id: str):
         if not request.app.state.llm:
-            raise HTTPException(503, 'API key LLM belum diisi')
+            raise HTTPException(503, 'LLM belum dikonfigurasi')
         return await request.app.state.runner.retry(job_id)
 
     # ---- draft & review (A6, B) ----
@@ -572,7 +578,7 @@ def _routes(app: FastAPI) -> None:
         kg = await _kg(request, kg_id)
         groq = request.app.state.llm
         if not groq:
-            raise HTTPException(503, 'API key LLM belum diisi; jawaban butuh LLM')
+            raise HTTPException(503, 'LLM belum dikonfigurasi; jawaban butuh LLM')
         version = body.version
         if version == 'latest':
             if not kg.latest and not kg.has_draft:

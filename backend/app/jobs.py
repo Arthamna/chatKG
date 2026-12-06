@@ -507,7 +507,7 @@ class JobRunner:
         from app.ai.discovery import discover_schema
 
         if not self.llm:
-            raise ValueError('API key LLM belum diisi')
+            raise ValueError('LLM belum dikonfigurasi')
         baseline = await active_schema(self.driver, job['kg_id'])
         await self._update(job['id'], status='running', started_at=_now(), total=1)
         await self._log(job['id'], 'Memetakan tipe dari sampel episode')

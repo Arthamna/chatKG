@@ -133,6 +133,24 @@ def test_missing_binary_fails_fast(tmp_path):
         build_generation(s, build_budget(s))
 
 
+def test_app_starts_without_llm_when_cli_missing(tmp_path, monkeypatch):
+    from app.api import _build
+    from app.kg import graph
+
+    calls = []
+
+    def fake_build_graphiti(s, *, with_llm):
+        calls.append(with_llm)
+        if with_llm:
+            raise CliError("Perintah 'claude' tidak ditemukan di PATH")
+        return object(), None
+
+    monkeypatch.setattr(graph, 'build_graphiti', fake_build_graphiti)
+    s = Settings(llm_provider='claude-code', data_dir=tmp_path, claude_code_bin='definitely-not-installed-xyz')
+    _, llm, budget = _build(s)
+    assert calls == [True, False] and llm is None and budget is None
+
+
 # ---- live: run the real CLIs (needs `claude auth login` / `codex login`) ----
 live = pytest.mark.skipif(not os.environ.get('CHATKG_LIVE_CLI'), reason='set CHATKG_LIVE_CLI=1 to call real CLIs')
 
