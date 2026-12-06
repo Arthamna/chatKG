@@ -21,6 +21,7 @@ from typing import Any
 
 from graphiti_core import Graphiti
 
+from app.ai.cli_llm import CliError
 from app.ai.openrouter_llm import IncompleteCompletion
 from app.config import Settings
 from app.ingest.prepare import prepare_source
@@ -280,7 +281,10 @@ class JobRunner:
         if (
             not job
             or job.get('kind', 'ingest') != 'ingest'
-            or not isinstance(error, IncompleteCompletion)
+            or not (
+                isinstance(error, IncompleteCompletion)
+                or (isinstance(error, CliError) and error.status_code in (503, 504))
+            )
             or maximum == 0
         ):
             return False

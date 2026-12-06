@@ -8,6 +8,7 @@ from graphiti_core.cross_encoder.client import CrossEncoderClient
 from graphiti_core.llm_client.client import LLMClient
 from graphiti_core.llm_client.config import LLMConfig
 
+from app.ai.cli_llm import ClaudeCodeClient, CodexClient
 from app.ai.cpu_models import CrossEncoderReranker, NoopReranker, SentenceTransformerEmbedder
 from app.ai.groq_llm import BudgetedGroqClient
 from app.ai.openrouter_llm import OpenRouterClient
@@ -32,6 +33,8 @@ _llm_client_module.get_extraction_language_instruction = _indonesian_instruction
 def build_budget(s: Settings, on_wait: WaitCallback | None = None) -> QuotaBudget:
     if s.llm_provider == 'openrouter':
         return QuotaBudget(Limits(rpm=s.openrouter_rpm, rpd=s.openrouter_rpd), s.quota_state_path, on_wait=on_wait)
+    if s.uses_cli:
+        return QuotaBudget(Limits(rpm=s.cli_rpm, rpd=s.cli_rpd), s.quota_state_path, on_wait=on_wait)
     limits = Limits(s.groq_rpm, s.groq_tpm, s.groq_rpd, s.groq_tpd).scaled(s.groq_budget_ratio)
     return QuotaBudget(limits, s.quota_state_path, on_wait=on_wait)
 
@@ -49,9 +52,22 @@ def build_groq(s: Settings, budget: QuotaBudget) -> BudgetedGroqClient:
     return BudgetedGroqClient(config, budget, reasoning_effort=s.groq_reasoning_effort)
 
 
+def build_cli(s: Settings, budget: QuotaBudget) -> ClaudeCodeClient | CodexClient:
+    if s.llm_provider == 'claude-code':
+        cls, binary, effort = ClaudeCodeClient, s.claude_code_bin, s.claude_code_effort
+    else:
+        cls, binary, effort = CodexClient, s.codex_bin, s.codex_effort
+    config = LLMConfig(model=s.llm_model, temperature=0, max_tokens=s.openrouter_max_tokens)
+    client = cls(config, budget, binary=binary, timeout=s.cli_timeout_seconds, effort=effort)
+    client.resolve_binary()  # fail fast when the CLI is not installed
+    return client
+
+
 def build_generation(s: Settings, budget: QuotaBudget):
     if s.llm_provider == 'groq':
         return build_groq(s, budget)
+    if s.uses_cli:
+        return build_cli(s, budget)
     if not s.openrouter_api_key:
         raise RuntimeError('OPENROUTER_API_KEY belum diisi di .env')
     return OpenRouterClient(
@@ -63,7 +79,9 @@ def build_generation(s: Settings, budget: QuotaBudget):
     )
 
 
-def build_llm(s: Settings, groq_client: BudgetedGroqClient | OpenRouterClient) -> LLMClient:
+def build_llm(
+    s: Settings, groq_client: BudgetedGroqClient | OpenRouterClient | ClaudeCodeClient | CodexClient
+) -> LLMClient:
     if s.llm_provider == 'groq' and s.entity_extractor == 'gliner2':
         from graphiti_core.llm_client.gliner2_client import GLiNER2Client
 
@@ -92,11 +110,11 @@ def build_graphiti(
     *,
     on_quota_wait: WaitCallback | None = None,
     with_llm: bool = True,
-) -> tuple[Graphiti, BudgetedGroqClient | OpenRouterClient | None]:
+) -> tuple[Graphiti, BudgetedGroqClient | OpenRouterClient | ClaudeCodeClient | CodexClient | None]:
     s = s or get_settings()
     if not s.neo4j_password:
         raise RuntimeError('NEO4J_PASSWORD is empty: copy .env.example to .env and set it')
-    groq_client: BudgetedGroqClient | OpenRouterClient | None = None
+    groq_client: BudgetedGroqClient | OpenRouterClient | ClaudeCodeClient | CodexClient | None = None
     llm: LLMClient | None = None
     if with_llm:
         groq_client = build_generation(s, build_budget(s, on_quota_wait))

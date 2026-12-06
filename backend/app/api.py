@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 def _build(settings: Settings):
     from app.kg.graph import build_graphiti
 
-    has_llm = bool(settings.llm_api_key)
+    has_llm = settings.llm_configured
     graphiti, groq_client = build_graphiti(settings, with_llm=has_llm)
     budget = groq_client.budget if groq_client else None
     return graphiti, groq_client, budget
@@ -264,7 +264,7 @@ def _routes(app: FastAPI) -> None:
             'groq': s.llm_provider == 'groq' and bool(request.app.state.llm),
             'groq_model': s.groq_model,
             'groq_small_model': s.groq_small_model,
-            'entity_extractor': 'llm' if s.llm_provider == 'openrouter' else s.entity_extractor,
+            'entity_extractor': s.entity_extractor if s.llm_provider == 'groq' else 'llm',
             'embedding_model': s.embedding_model_name,
             'reranker_model': s.reranker_model_name if s.reranker != 'none' else None,
         }
@@ -276,7 +276,7 @@ def _routes(app: FastAPI) -> None:
             return {'limits': None, 'models': {}}
         s: Settings = request.app.state.settings
         b = groq.budget
-        models = [groq.quota_key] if s.llm_provider == 'openrouter' else (s.groq_model, s.groq_small_model)
+        models = [groq.quota_key] if s.llm_provider != 'groq' else (s.groq_model, s.groq_small_model)
         return {'provider': s.llm_provider, 'limits': asdict(b.limits), 'models': {m: b.usage(m) for m in models}}
 
     @app.get('/api/schema')

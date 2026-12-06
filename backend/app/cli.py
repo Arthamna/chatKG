@@ -82,11 +82,11 @@ async def _check() -> int:
     except Exception as e:  # noqa: BLE001
         ok = False
         print(f'[fail] neo4j {s.neo4j_uri}: {e}')
-    if s.llm_api_key:
+    if s.llm_configured:
         from app.kg.graph import build_budget, build_generation
 
-        client = build_generation(s, build_budget(s))
         try:
+            client = build_generation(s, build_budget(s))
             text, billed = await client.complete(
                 [{'role': 'user', 'content': 'Balas dengan JSON {"ok": true}'}],
                 model=s.llm_model,
@@ -187,7 +187,9 @@ def cmd_quota(args) -> int:
     s = get_settings()
     budget = build_budget(s)
     print(f'{s.llm_provider} limits: {budget.limits}')
-    models = ['openrouter:free'] if s.llm_provider == 'openrouter' else (s.groq_model, s.groq_small_model)
+    models = (s.groq_model, s.groq_small_model) if s.llm_provider == 'groq' else ['openrouter:free']
+    if s.uses_cli:
+        models = [s.llm_provider]
     for model in models:
         print(model, json.dumps(budget.usage(model)))
     return 0

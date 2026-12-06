@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     neo4j_password: str = ''
 
     # ---- Generation ----
-    llm_provider: Literal['openrouter', 'groq'] = 'openrouter'
+    # openrouter / groq use an API key (token). claude-code / codex run the
+    # locally installed CLI with the user's own login; no API key needed.
+    llm_provider: Literal['openrouter', 'groq', 'claude-code', 'codex'] = 'openrouter'
     openrouter_api_key: str = ''
     openrouter_model: str = 'openrouter/free'
     openrouter_models: str = ''
@@ -44,6 +46,20 @@ class Settings(BaseSettings):
     # Safety margin: only use this fraction of each limit.
     groq_budget_ratio: float = 0.9
     groq_answer_temperature: float = 0.2
+
+    # ---- Agent CLIs (login-based; 'default' = the CLI's own configured model) ----
+    claude_code_bin: str = 'claude'
+    claude_code_model: str = 'sonnet'
+    claude_code_models: str = 'sonnet,haiku,opus'
+    claude_code_effort: str = ''
+    codex_bin: str = 'codex'
+    codex_model: str = 'default'
+    codex_models: str = ''
+    codex_effort: str = 'low'
+    # Shared by both CLIs. 0 disables a limit; the subscription's own limits still apply.
+    cli_timeout_seconds: float = 300
+    cli_rpm: int = 0
+    cli_rpd: int = 0
 
     # ---- CPU models ----
     entity_extractor: str = 'llm'
@@ -70,19 +86,35 @@ class Settings(BaseSettings):
         return self.data_dir / f'{self.llm_provider}_quota.json'
 
     @property
+    def uses_cli(self) -> bool:
+        return self.llm_provider in ('claude-code', 'codex')
+
+    @property
     def llm_api_key(self) -> str:
-        return self.openrouter_api_key if self.llm_provider == 'openrouter' else self.groq_api_key
+        return {'openrouter': self.openrouter_api_key, 'groq': self.groq_api_key}.get(self.llm_provider, '')
+
+    @property
+    def llm_configured(self) -> bool:
+        """Whether generation is available: an API key, or a login-based CLI."""
+        return self.uses_cli or bool(self.llm_api_key)
 
     @property
     def llm_model(self) -> str:
-        return self.openrouter_model if self.llm_provider == 'openrouter' else self.groq_model
+        return {
+            'openrouter': self.openrouter_model,
+            'groq': self.groq_model,
+            'claude-code': self.claude_code_model,
+            'codex': self.codex_model,
+        }[self.llm_provider]
 
     @property
     def llm_models(self) -> list[str]:
-        raw = self.openrouter_models if self.llm_provider == 'openrouter' else self.groq_models
-        fallback = (
-            [self.openrouter_model] if self.llm_provider == 'openrouter' else [self.groq_model, self.groq_small_model]
-        )
+        raw, fallback = {
+            'openrouter': (self.openrouter_models, [self.openrouter_model]),
+            'groq': (self.groq_models, [self.groq_model, self.groq_small_model]),
+            'claude-code': (self.claude_code_models, [self.claude_code_model]),
+            'codex': (self.codex_models, [self.codex_model]),
+        }[self.llm_provider]
         configured = [model.strip() for model in raw.split(',') if model.strip()] if raw else fallback
         return list(dict.fromkeys([self.llm_model, *configured]))
 
