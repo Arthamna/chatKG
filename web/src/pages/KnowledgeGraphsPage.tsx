@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { GitCommitHorizontal, History, Network, Pencil, Plus, Search, Upload } from 'lucide-react'
 import { toast } from 'sonner'
@@ -14,6 +14,7 @@ import Input from '@/components/ui/Input'
 import { useApi } from '@/hooks/useApi'
 import { useCurrentKg } from '@/hooks/useCurrentKg'
 import { api, errorText, type KnowledgeGraph } from '@/lib/api'
+import { isActive, type JobSummary } from '@/lib/importFlow'
 import { fmt } from '@/lib/utils'
 
 type Filter = 'all' | 'draft' | 'empty'
@@ -28,6 +29,22 @@ export default function KnowledgeGraphsPage() {
   const [params] = useSearchParams()
   const [currentKg, setCurrentKg] = useCurrentKg()
   const kgs = useApi(() => api.listKgs(), [])
+  const latestJobs = useApi(() => api.latestJobs(), [])
+  const jobsByKg = useMemo(
+    () => Object.fromEntries((latestJobs.data ?? []).map((j) => [j.kg_id, j])) as Record<string, JobSummary>,
+    [latestJobs.data]
+  )
+  const anyActive = (latestJobs.data ?? []).some(isActive)
+  const reloadJobs = latestJobs.reload
+  const reloadKgs = kgs.reload
+  useEffect(() => {
+    if (!anyActive) return
+    const timer = setInterval(() => {
+      void reloadJobs()
+      void reloadKgs()
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [anyActive, reloadJobs, reloadKgs])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -42,7 +59,7 @@ export default function KnowledgeGraphsPage() {
   const search = query.trim().toLowerCase()
   const items = filtered[filter].filter((kg) => `${kg.name} ${kg.description} ${kg.id}`.toLowerCase().includes(search))
   const pick = params.get('pick')
-  const metrics = [
+  const metrics: { label: string; value: number; icon: typeof Network; sub?: string }[] = [
     {
       label: 'Knowledge graphs',
       value: all.length,
@@ -137,7 +154,7 @@ export default function KnowledgeGraphsPage() {
         ) : kgs.loading && !kgs.data ? (
           <p role="status" className="text-muted-foreground py-8 text-center text-sm">Memuat knowledge graph…</p>
         ) : items.length ? (
-          <KgTable items={items} onOpen={setCurrentKg} onDelete={setDeleteTarget} />
+          <KgTable items={items} jobs={jobsByKg} onOpen={setCurrentKg} onDelete={setDeleteTarget} />
         ) : (
           <div className="text-body-text px-4 py-10 text-center text-sm sm:px-6">
             <Network aria-hidden="true" className="bg-muted border-divider mx-auto mb-2 size-10 rounded-md border p-2.5" />

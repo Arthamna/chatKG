@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, CircleAlert, Database, GitCommitHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
@@ -13,6 +13,7 @@ import Button from '@/components/ui/Button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/Card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs'
 import { useApi } from '@/hooks/useApi'
+import { useCurrentKg } from '@/hooks/useCurrentKg'
 import { useIsDark } from '@/hooks/useIsDark'
 import { api, errorText, groupIdFor, type ChangeKind } from '@/lib/api'
 import { viewToGraph } from '@/lib/graphView'
@@ -25,6 +26,10 @@ export default function ReviewPage() {
   const [params] = useSearchParams()
   const kg = params.get('kg') ?? ''
   const dark = useIsDark()
+  const [, setCurrentKg] = useCurrentKg()
+  useEffect(() => {
+    if (kg) setCurrentKg(kg)
+  }, [kg, setCurrentKg])
   const review = useApi(() => api.changes(kg), [kg], !!kg)
   const info = useApi(() => api.getKg(kg), [kg], !!kg)
   const draft = useApi(() => api.graph(kg, 'draft'), [kg, review.data], !!kg)

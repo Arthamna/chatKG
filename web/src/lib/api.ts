@@ -336,6 +336,7 @@ export const api = {
       method: 'POST', json: { source_id: sourceId, schema_revision: revision }
     }),
   listJobs: (kg: string) => request<IngestJob[]>(`/kgs/${enc(kg)}/ingest-jobs`),
+  latestJobs: () => request<Omit<IngestJob, 'log'>[]>('/ingest-jobs'),
   getJob: (id: string) => request<IngestJob>(`/ingest-jobs/${enc(id)}`),
   cancelJob: (id: string) => request<IngestJob>(`/ingest-jobs/${enc(id)}/cancel`, { method: 'POST' }),
   retryJob: (id: string) => request<IngestJob>(`/ingest-jobs/${enc(id)}/retry`, { method: 'POST' }),

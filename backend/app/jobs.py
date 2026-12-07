@@ -90,6 +90,20 @@ class JobRunner:
         )
         return [self._public(r['j']) for r in rows]
 
+    async def latest_per_kg(self) -> list[dict[str, Any]]:
+        """The newest job of every KG, without its log (for dashboard status badges)."""
+        rows = await V._q(
+            self.driver,
+            'MATCH (j:IngestJob) WITH j ORDER BY j.created_at DESC '
+            'WITH j.kg_id AS kg, collect(j)[0] AS j RETURN j {.*} AS j ORDER BY kg',
+        )
+        out = []
+        for r in rows:
+            job = self._public(r['j'])
+            job.pop('log', None)
+            out.append(job)
+        return out
+
     @staticmethod
     def _public(j: dict[str, Any]) -> dict[str, Any]:
         out = dict(j)

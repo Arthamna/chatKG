@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Check, CircleAlert, Clock, LoaderCircle } from 'lucide-react'
+import { ArrowRight, Check, CircleAlert, Clock, LoaderCircle, Network } from 'lucide-react'
 import { toast } from 'sonner'
 
 import PageHeader from '@/components/layout/PageHeader'
@@ -11,22 +11,13 @@ import Button from '@/components/ui/Button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/Card'
 import Progress from '@/components/ui/Progress'
 import { useApi } from '@/hooks/useApi'
+import { useCurrentKg } from '@/hooks/useCurrentKg'
 import { useIsDark } from '@/hooks/useIsDark'
-import { api, errorText, groupIdFor, type JobStatus } from '@/lib/api'
+import { api, errorText } from '@/lib/api'
+import { ACTIVE_STATUSES as ACTIVE, graphUrl, JOB_STATUS as STATUS, latestOfKind, reviewUrl, runUrl } from '@/lib/importFlow'
 import { viewToGraph } from '@/lib/graphView'
 import { when } from '@/lib/time'
 import { cn } from '@/lib/utils'
-
-const ACTIVE: JobStatus[] = ['queued', 'running', 'retrying', 'waiting_quota']
-const STATUS: Record<JobStatus, { label: string; variant: 'info' | 'warning' | 'success' | 'destructive' | 'secondary' }> = {
-  queued: { label: 'antre', variant: 'secondary' },
-  running: { label: 'berjalan', variant: 'info' },
-  retrying: { label: 'mencoba lagi', variant: 'warning' },
-  waiting_quota: { label: 'menunggu kuota', variant: 'warning' },
-  done: { label: 'selesai', variant: 'success' },
-  failed: { label: 'gagal', variant: 'destructive' },
-  cancelled: { label: 'dibatalkan', variant: 'secondary' }
-}
 
 export default function ExtractionPage() {
   const navigate = useNavigate()
@@ -34,6 +25,18 @@ export default function ExtractionPage() {
   const kg = params.get('kg') ?? ''
   const jobId = params.get('job') ?? ''
   const dark = useIsDark()
+  const [, setCurrentKg] = useCurrentKg()
+
+  useEffect(() => {
+    if (kg) setCurrentKg(kg)
+  }, [kg, setCurrentKg])
+
+  // Opened without ?job= (e.g. after navigating away): resume the KG's newest extraction.
+  const jobs = useApi(() => api.listJobs(kg), [kg], !!kg && !jobId)
+  const fallbackJob = jobs.data ? latestOfKind(jobs.data, 'ingest') : null
+  useEffect(() => {
+    if (!jobId && fallbackJob) navigate(runUrl(kg, fallbackJob.id), { replace: true })
+  }, [fallbackJob, jobId, kg, navigate])
 
   const job = useApi(() => api.getJob(jobId), [jobId], !!jobId)
   const j = job.data
@@ -41,7 +44,7 @@ export default function ExtractionPage() {
   const { reload } = job
 
   useEffect(() => {
-    if (j?.status === 'done') navigate(`/upload/review?kg=${encodeURIComponent(kg)}`, { replace: true })
+    if (j?.status === 'done') navigate(reviewUrl(kg), { replace: true })
   }, [j?.status, kg, navigate])
 
   useEffect(() => {
@@ -62,7 +65,7 @@ export default function ExtractionPage() {
         <Stepper active={2} />
       </PageHeader>
 
-      {!jobId && <p className="bg-warning-subtle text-warning rounded-md px-4 py-2 text-sm">Tidak ada job. Mulai dari Upload chat.</p>}
+      {!jobId && (!kg || (jobs.data && !fallbackJob)) && <p className="bg-warning-subtle text-warning rounded-md px-4 py-2 text-sm">Tidak ada job. Mulai dari Upload chat.</p>}
       {job.error && <p className="bg-destructive-subtle text-destructive rounded-md px-4 py-2 text-sm">{job.error}</p>}
 
       <div className="flex flex-1 flex-col gap-4 lg:flex-row">
@@ -152,7 +155,10 @@ export default function ExtractionPage() {
             >
               Batalkan
             </Button>
-            <Button size="sm" disabled={j?.status !== 'done'} onClick={() => navigate(`/upload/review?kg=${kg}`)}>
+            <Button variant="outline" size="sm" disabled={!kg} onClick={() => navigate(graphUrl(kg))}>
+              <Network /> Lihat graph (draft)
+            </Button>
+            <Button size="sm" disabled={j?.status !== 'done'} onClick={() => navigate(reviewUrl(kg))}>
               Lihat hasil <ArrowRight />
             </Button>
           </div>

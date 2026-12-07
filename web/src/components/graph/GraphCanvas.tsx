@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { Component, useEffect, type ErrorInfo, type ReactNode } from 'react'
 import Graph, { MultiGraph } from 'graphology'
 import { SigmaContainer, useLoadGraph, useRegisterEvents, useSetSettings, useSigma } from '@react-sigma/core'
 import type { CameraState } from 'sigma/types'
@@ -123,7 +123,59 @@ interface GraphCanvasProps extends GraphBehaviorProps {
   children?: ReactNode
 }
 
-export default function GraphCanvas({ className, children, ...behavior }: GraphCanvasProps) {
+const hasWebGL = () => {
+  try {
+    const canvas = document.createElement('canvas')
+    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
+function GraphUnavailable({ className, reason }: { className?: string; reason: string }) {
+  return (
+    <div role="alert" className={cn('bg-muted text-muted-foreground flex size-full flex-col items-center justify-center gap-1 p-4 text-center text-sm', className)}>
+      <p className="text-foreground font-medium">Graph tidak bisa ditampilkan</p>
+      <p>{reason}</p>
+    </div>
+  )
+}
+
+/** Keeps a renderer failure inside the canvas instead of blanking the whole page. */
+class GraphErrorBoundary extends Component<{ className?: string; children: ReactNode }, { error: string | null }> {
+  state = { error: null as string | null }
+
+  static getDerivedStateFromError(error: unknown) {
+    return { error: error instanceof Error ? error.message : String(error) }
+  }
+
+  componentDidCatch(error: unknown, info: ErrorInfo) {
+    console.error('GraphCanvas failed', error, info.componentStack)
+  }
+
+  render() {
+    if (this.state.error) return <GraphUnavailable className={this.props.className} reason={this.state.error} />
+    return this.props.children
+  }
+}
+
+export default function GraphCanvas({ className, ...props }: GraphCanvasProps) {
+  if (!hasWebGL()) {
+    return (
+      <GraphUnavailable
+        className={className}
+        reason="Browser ini tidak mendukung WebGL. Aktifkan hardware acceleration di pengaturan browser, lalu muat ulang."
+      />
+    )
+  }
+  return (
+    <GraphErrorBoundary className={className}>
+      <SigmaGraph className={className} {...props} />
+    </GraphErrorBoundary>
+  )
+}
+
+function SigmaGraph({ className, children, ...behavior }: GraphCanvasProps) {
   return (
     <SigmaContainer
       graph={MultiGraph}

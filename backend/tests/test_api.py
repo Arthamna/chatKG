@@ -204,6 +204,8 @@ def test_full_flow(client, kg):
     assert job['status'] == 'done', job
     assert (job['total'], job['done'], job['nodes'], job['edges']) == (4, 4, 2, 1)
     assert any('selesai' in line for line in job['log'])
+    latest = next(j for j in client.get('/api/ingest-jobs').json() if j['kg_id'] == kg)
+    assert latest['id'] == job['id'] and latest['kind'] == 'ingest' and 'log' not in latest
 
     duplicate = client.post(
         f'/api/kgs/{kg}/sources',

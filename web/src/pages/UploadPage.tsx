@@ -8,6 +8,7 @@ import NewKgDialog from '@/components/kg/NewKgDialog'
 import PageHeader from '@/components/layout/PageHeader'
 import Stepper from '@/components/layout/Stepper'
 import FileDropzone from '@/components/upload/FileDropzone'
+import ImportStatusCard from '@/components/upload/ImportStatusCard'
 import { Field, SelectField } from '@/components/common/Field'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
@@ -16,6 +17,7 @@ import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
 import { useApi } from '@/hooks/useApi'
 import { useCurrentKg } from '@/hooks/useCurrentKg'
+import { useImportStatus } from '@/hooks/useImportStatus'
 import { api, errorText, type SourcePreview } from '@/lib/api'
 import { when } from '@/lib/time'
 
@@ -32,10 +34,13 @@ const readOwner = () => {
 export default function UploadPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const [, setCurrentKg] = useCurrentKg()
+  const [currentKg, setCurrentKg] = useCurrentKg()
   const kgs = useApi(() => api.listKgs(), [])
   const health = useApi(() => api.health(), [])
   const kg = params.get('kg') ?? ''
+  const importStatus = useImportStatus(kg || null)
+  const [dismissedJob, setDismissedJob] = useState('')
+  const resume = importStatus.target && importStatus.target.job.id !== dismissedJob ? importStatus.target : null
   const [targetMode, setTargetMode] = useState(kg ? 'existing' : '')
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -68,6 +73,13 @@ export default function UploadPage() {
       requestId.current += 1
     }
   }, [kg])
+
+  // Coming back via the header without ?kg=: reopen the KG last worked on,
+  // so an import in progress is found again instead of a blank form.
+  useEffect(() => {
+    if (!params.get('kg') && currentKg) setParams({ kg: currentKg }, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (!model && health.data?.llm_model) setModel(health.data.llm_model)
@@ -144,6 +156,8 @@ export default function UploadPage() {
       <PageHeader title="Upload chat" description="Isi mapping dan unggah chat. AI akan memetakan tipe entitas dan relasi secara otomatis.">
         <Stepper active={0} />
       </PageHeader>
+
+      {kg && resume && <ImportStatusCard kg={kg} target={resume} onDismiss={() => setDismissedJob(resume.job.id)} />}
 
       <Card className="space-y-4 p-6">
         <div className="space-y-1.5">

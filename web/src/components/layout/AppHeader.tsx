@@ -1,12 +1,13 @@
-import { Link, NavLink } from 'react-router-dom'
-import { LogOut, Menu, Moon, Settings, Sun } from 'lucide-react'
+import { useEffect } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { CircleAlert, LoaderCircle, LogOut, Menu, Moon, Settings, Sun } from 'lucide-react'
 
 import { WorkspaceMark } from '@/components/layout/WorkspaceMascot'
 import Button from '@/components/ui/Button'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/Sheet'
-import { useApi } from '@/hooks/useApi'
 import { useCurrentKg } from '@/hooks/useCurrentKg'
-import { api } from '@/lib/api'
+import { useImportStatus } from '@/hooks/useImportStatus'
+import { isActive, progressText } from '@/lib/importFlow'
 import { cn } from '@/lib/utils'
 
 function Navigation({ mobile = false }: { mobile?: boolean }) {
@@ -15,7 +16,7 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
   const query = encodedKg ? `?kg=${encodedKg}` : ''
   const tabs = [
     { label: 'Dashboard', to: '/kg', end: true },
-    { label: 'Upload', to: '/upload' },
+    { label: 'Upload', to: `/upload${query}` },
     { label: 'Graph Editor', to: encodedKg ? `/kg/${encodedKg}/graph` : '/kg?pick=graph', pick: !kg },
     { label: 'Versions', to: encodedKg ? `/kg/${encodedKg}/versions` : '/kg?pick=versions', pick: !kg },
     { label: 'Ask KG', to: `/ask${query}` },
@@ -55,9 +56,32 @@ interface AppHeaderProps {
   onToggleTheme: () => void
 }
 
+/** Progress of the current KG's import, visible from every page. */
+function ImportChip() {
+  const [kg] = useCurrentKg()
+  const { pathname } = useLocation()
+  const { target, reload } = useImportStatus(kg)
+  // Polling only runs while a job is active; re-check on navigation so a job
+  // started on another page shows up.
+  useEffect(() => {
+    if (kg) void reload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kg, pathname])
+  if (!target || target.step === 'review') return null
+  const active = isActive(target.job)
+  const failed = target.job.status === 'failed'
+  if (!active && !failed) return null
+  return (
+    <Button variant="ghost" size="sm" asChild tooltip="Lihat progres impor" side="bottom">
+      <Link to={target.url} className={failed ? 'text-destructive' : 'text-info'}>
+        {failed ? <CircleAlert /> : <LoaderCircle className="animate-spin" />}
+        <span className="max-w-40 truncate">{progressText(target)}</span>
+      </Link>
+    </Button>
+  )
+}
+
 export default function AppHeader({ theme, onToggleTheme }: AppHeaderProps) {
-  const health = useApi(() => api.health(), [])
-  const db = health.data?.neo4j
   const accountActions = (
     <>
       <Button variant="ghost" size="icon" tooltip="Pengaturan" side="bottom"><Settings /></Button>
@@ -94,6 +118,7 @@ export default function AppHeader({ theme, onToggleTheme }: AppHeaderProps) {
         </Link>
 
         <div className="flex items-center justify-end gap-1">
+          <ImportChip />
           <Button variant="ghost" size="icon" tooltip={theme === 'dark' ? 'Mode terang' : 'Mode gelap'} side="bottom" onClick={onToggleTheme}>
             {theme === 'dark' ? <Moon /> : <Sun />}
           </Button>

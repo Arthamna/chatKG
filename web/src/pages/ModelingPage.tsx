@@ -9,7 +9,9 @@ import Button from '@/components/ui/Button'
 import { Card, CardDescription, CardTitle } from '@/components/ui/Card'
 import Textarea from '@/components/ui/Textarea'
 import { useApi } from '@/hooks/useApi'
+import { useCurrentKg } from '@/hooks/useCurrentKg'
 import { api, errorText, type Ontology, type SchemaProposal } from '@/lib/api'
+import { isActive, latestOfKind, modelUrl } from '@/lib/importFlow'
 import { when } from '@/lib/time'
 
 export default function ModelingPage() {
@@ -28,8 +30,19 @@ export default function ModelingPage() {
   const schemaForm = useRef<HTMLFormElement>(null)
   const health = useApi(() => api.health(), [])
   const job = useApi(() => api.getJob(jobId), [jobId], !!jobId)
-  const active = starting || (!!jobId && job.data?.id !== jobId) ||
-    (!!job.data && ['queued', 'running', 'retrying', 'waiting_quota'].includes(job.data.status))
+  const active = starting || (!!jobId && job.data?.id !== jobId) || isActive(job.data)
+  const [, setCurrentKg] = useCurrentKg()
+
+  useEffect(() => {
+    if (kg) setCurrentKg(kg)
+  }, [kg, setCurrentKg])
+
+  // Opened without ?source= (e.g. after navigating away): reopen the KG's newest mapping.
+  const jobs = useApi(() => api.listJobs(kg), [kg], !!kg && !source)
+  const fallback = jobs.data ? latestOfKind(jobs.data, 'schema') : null
+  useEffect(() => {
+    if (!source && fallback) navigate(modelUrl(kg, fallback.source_id, isActive(fallback) ? fallback.id : undefined), { replace: true })
+  }, [fallback, kg, navigate, source])
 
   useEffect(() => {
     if (!kg || !source) return

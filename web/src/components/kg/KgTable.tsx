@@ -1,13 +1,28 @@
 import { Link } from 'react-router-dom'
-import { MessageSquare, Network, Trash2 } from 'lucide-react'
+import { ArrowRight, MessageSquare, Network, Trash2 } from 'lucide-react'
 
+import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table'
 import { fmt } from '@/lib/utils'
 import { since } from '@/lib/time'
 import type { KnowledgeGraph } from '@/lib/api'
+import { actionText, isActive, JOB_STATUS, progressText, resumeTarget, type JobSummary, type ResumeTarget } from '@/lib/importFlow'
 
-function VersionBadges({ kg }: { kg: KnowledgeGraph }) {
+const SHORT_ACTION: Record<string, string> = { 'Review hasil': 'Review', 'Lihat progres': 'Progres', Lanjutkan: 'Lanjutkan' }
+
+type Props = { items: KnowledgeGraph[]; jobs?: Record<string, JobSummary>; onOpen: (id: string) => void; onDelete: (kg: KnowledgeGraph) => void }
+
+const targetFor = (kg: KnowledgeGraph, jobs?: Record<string, JobSummary>) =>
+  jobs?.[kg.id] ? resumeTarget(kg.id, [jobs[kg.id]], kg.has_draft) : null
+
+/** Import status of a KG: running / failed extraction, shown next to the version badges. */
+function ImportBadge({ target }: { target: ResumeTarget | null }) {
+  if (!target || (!isActive(target.job) && target.job.status !== 'failed')) return null
+  return <Badge variant={JOB_STATUS[target.job.status].variant}>{progressText(target)}</Badge>
+}
+
+function VersionBadges({ kg, target }: { kg: KnowledgeGraph; target: ResumeTarget | null }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-[13px] leading-[1.5] font-medium">
       {kg.latest ? (
@@ -18,13 +33,21 @@ function VersionBadges({ kg }: { kg: KnowledgeGraph }) {
       {kg.has_draft && (
         <span className="bg-secondary text-body-text rounded-full px-2 py-px text-xs leading-4 font-semibold uppercase">Draft</span>
       )}
+      <ImportBadge target={target} />
     </div>
   )
 }
 
-function Actions({ kg, onOpen, onDelete }: { kg: KnowledgeGraph; onOpen: (id: string) => void; onDelete: (kg: KnowledgeGraph) => void }) {
+function Actions({ kg, target, onOpen, onDelete }: { kg: KnowledgeGraph; target: ResumeTarget | null; onOpen: (id: string) => void; onDelete: (kg: KnowledgeGraph) => void }) {
   return (
     <div className="flex justify-end gap-1">
+      {target && (
+        <Button variant="ghost" className="rounded-md px-3 font-bold" asChild>
+          <Link to={target.url} onClick={() => onOpen(kg.id)}>
+            <ArrowRight /> {SHORT_ACTION[actionText(target)]}
+          </Link>
+        </Button>
+      )}
       <Button variant="ghost" className="rounded-md px-3 font-bold" asChild>
         <Link to={`/kg/${kg.id}/graph`} onClick={() => onOpen(kg.id)}>
           <Network /> Editor
@@ -50,7 +73,7 @@ function Actions({ kg, onOpen, onDelete }: { kg: KnowledgeGraph; onOpen: (id: st
   )
 }
 
-export default function KgTable({ items, onOpen, onDelete }: { items: KnowledgeGraph[]; onOpen: (id: string) => void; onDelete: (kg: KnowledgeGraph) => void }) {
+export default function KgTable({ items, jobs, onOpen, onDelete }: Props) {
   return (
     <>
       <div className="hidden md:block">
@@ -75,7 +98,7 @@ export default function KgTable({ items, onOpen, onDelete }: { items: KnowledgeG
                 </TableCell>
                 <TableCell>
                   <div className='flex justify-center'>
-                    <VersionBadges kg={kg} />
+                    <VersionBadges kg={kg} target={targetFor(kg, jobs)} />
                   </div>
                 </TableCell>
                 <TableCell className="text-center tabular-nums">{fmt(kg.stats.nodes)}</TableCell>
@@ -83,7 +106,7 @@ export default function KgTable({ items, onOpen, onDelete }: { items: KnowledgeG
                 <TableCell className="text-center tabular-nums">{fmt(kg.stats.episodes)}</TableCell>
                 <TableCell className="text-muted-foreground text-[13px] leading-[1.5] whitespace-nowrap">{since(kg.created_at)}</TableCell>
                 <TableCell className="pr-3">
-                  <Actions kg={kg} onOpen={onOpen} onDelete={onDelete} />
+                  <Actions kg={kg} target={targetFor(kg, jobs)} onOpen={onOpen} onDelete={onDelete} />
                 </TableCell>
               </TableRow>
             ))}
@@ -99,12 +122,12 @@ export default function KgTable({ items, onOpen, onDelete }: { items: KnowledgeG
                 <p className="leading-6 font-semibold wrap-anywhere">{kg.name}</p>
                 <p className="text-muted-foreground text-[13px] leading-[1.5] wrap-anywhere">{kg.description || kg.id}</p>
               </div>
-              <VersionBadges kg={kg} />
+              <VersionBadges kg={kg} target={targetFor(kg, jobs)} />
             </div>
             <p className="text-muted-foreground text-[13px] leading-[1.5] tabular-nums">
               {fmt(kg.stats.nodes)} entitas · {fmt(kg.stats.edges)} fakta · {fmt(kg.stats.episodes)} episode · dibuat {since(kg.created_at)}
             </p>
-            <Actions kg={kg} onOpen={onOpen} onDelete={onDelete} />
+            <Actions kg={kg} target={targetFor(kg, jobs)} onOpen={onOpen} onDelete={onDelete} />
           </li>
         ))}
       </ul>

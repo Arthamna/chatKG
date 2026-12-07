@@ -537,6 +537,10 @@ def _routes(app: FastAPI) -> None:
     async def list_jobs(request: Request, kg_id: str):
         return await request.app.state.runner.list(kg_id)
 
+    @app.get('/api/ingest-jobs')
+    async def latest_jobs(request: Request):
+        return await request.app.state.runner.latest_per_kg()
+
     @app.get('/api/ingest-jobs/{job_id}')
     async def get_job(request: Request, job_id: str):
         job = await request.app.state.runner.get(job_id)
