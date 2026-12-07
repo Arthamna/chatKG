@@ -150,3 +150,16 @@ def test_instructions_state_local_offset():
 
     text = build_instructions(owner='P', partner='L', date='x', tz='Asia/Jakarta', participants=['P', 'L'])
     assert 'UTC+07:00' in text and '2026-11-04T12:33:00+07:00' in text
+
+
+def test_dot_time_separator_is_supported():
+    text = (
+        '[08/11/26, 19.01.02] Pesan dan panggilan terenkripsi secara end-to-end.\n'
+        '[08/11/26, 19.02.10] Raka: p\n'
+        '[09/11/26, 10.15.00] Dinda: halo\n'
+    )
+    assert looks_like_whatsapp_ios(text)
+    prepared = prepare_source(text, filename='sample.txt', owner='Raka')
+    assert prepared.parsed.date_order == 'DMY'
+    assert len(prepared.parsed.messages) == 2
+    assert prepared.parsed.messages[0].ts_local.isoformat() == '2026-11-08T19:02:10+07:00'

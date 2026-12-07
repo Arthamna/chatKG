@@ -9,7 +9,7 @@ from graphiti_core.llm_client.config import LLMConfig
 from graphiti_core.prompts.models import Message
 from pydantic import BaseModel
 
-from app.ai.openrouter_llm import OpenRouterClient, free_model
+from app.ai.openrouter_llm import NvidiaClient, OpenRouterClient, free_model
 from app.ai.quota import Limits, QuotaBudget
 
 
@@ -50,6 +50,7 @@ async def test_structured_output_retries_invalid_json_and_never_uses_paid_models
     call = completions.create.call_args.kwargs
     assert call['response_format']['type'] == 'json_schema'
     assert call['extra_body']['provider']['require_parameters'] is True
+    assert call['extra_body']['reasoning'] == {'effort': 'none'}
     assert call['model'] == 'openrouter/free'
     with pytest.raises(ValueError, match='hanya mengizinkan'):
         await client.complete([], model='paid/model', max_tokens=100, temperature=0, json_mode=True)
@@ -143,3 +144,29 @@ async def test_auth_failure_stops_without_retry():
     with pytest.raises(openai.APIStatusError):
         await client.complete([], model='openrouter/free', max_tokens=100, temperature=0, json_mode=True)
     assert calls.create.await_count == 1
+
+
+async def test_404_response_format_falls_back_and_parses_fenced_json():
+    request = httpx.Request('POST', 'https://openrouter.ai/api/v1/chat/completions')
+    err_404 = openai.APIStatusError('no endpoints', response=httpx.Response(404, request=request), body={})
+    client, calls, _ = make_client([err_404, err_404, response('```json\n{"ok": true}\n```')])
+    result = await client.generate_response([Message(role='user', content='test')], response_model=Output)
+    assert result == {'ok': True}
+    assert calls.create.await_count == 3
+    assert calls.create.call_args_list[0].kwargs['response_format']['type'] == 'json_schema'
+    assert calls.create.call_args_list[1].kwargs['response_format']['type'] == 'json_object'
+    assert 'response_format' not in calls.create.call_args_list[2].kwargs
+
+
+async def test_nvidia_client_disables_thinking_by_default():
+    completions = SimpleNamespace(create=AsyncMock(return_value=response()))
+    client = NvidiaClient(
+        LLMConfig(api_key='nvapi-test', model='nvidia/nemotron-3-ultra-550b-a55b', temperature=0),
+        QuotaBudget(Limits()),
+        client=SimpleNamespace(chat=SimpleNamespace(completions=completions)),
+    )
+    result = await client.generate_response([Message(role='user', content='test')], response_model=Output)
+    assert result == {'ok': True}
+    call = completions.create.call_args.kwargs
+    assert call['model'] == 'nvidia/nemotron-3-ultra-550b-a55b'
+    assert call['extra_body'] == {'chat_template_kwargs': {'enable_thinking': False}}

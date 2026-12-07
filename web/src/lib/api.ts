@@ -315,9 +315,15 @@ export const api = {
     return request<SourcePreview>(`/kgs/${enc(kg)}/sources`, { method: 'POST', body })
   },
 
-  startSchemaJob: (kg: string, source: string, model: string, force = false) =>
+  startSchemaJob: (
+    kg: string,
+    source: string,
+    model: string,
+    force = false,
+    mode: 'deterministic' | 'llm' = 'llm'
+  ) =>
     request<IngestJob>(`/kgs/${enc(kg)}/sources/${enc(source)}/schema-jobs`, {
-      method: 'POST', json: { force, model }
+      method: 'POST', json: { force, model, mode }
     }),
   sourceSchema: (kg: string, source: string) =>
     request<SchemaProposal | null>(`/kgs/${enc(kg)}/sources/${enc(source)}/schema`),
@@ -363,7 +369,108 @@ export const api = {
   diff: (kg: string, base: string, compare: string) =>
     request<Diff>(`/kgs/${enc(kg)}/versions/diff?base=${enc(base)}&compare=${enc(compare)}`),
 
-  ask: (kg: string, body: AskBody) => request<AskResult>(`/kgs/${enc(kg)}/ask`, { method: 'POST', json: body })
+  ask: (kg: string, body: AskBody) => request<AskResult>(`/kgs/${enc(kg)}/ask`, { method: 'POST', json: body }),
+
+  kbsState: (kg: string, version = 'latest') => request<KbsState>(`/kgs/${enc(kg)}/kbs?version=${enc(version)}`),
+  kbsSeedDemo: (kg: string) => request<KbsSnapshot>(`/kgs/${enc(kg)}/kbs/seed-demo`, { method: 'POST' }),
+  kbsExtractChat: (kg: string, file: File, owner = 'Anda', autoApprove = true) => {
+    const fd = new FormData()
+    fd.append('file', file)
+    fd.append('owner', owner)
+    fd.append('auto_approve', String(autoApprove))
+    return request<{ draft: KbsSnapshot; model: string; entities: number; assertions: number; revisions: number }>(
+      `/kgs/${enc(kg)}/kbs/extract-chat`,
+      { method: 'POST', body: fd }
+    )
+  },
+  kbsAddAssertion: (kg: string, body: KbsAssertionBody) =>
+    request<KbsSnapshot>(`/kgs/${enc(kg)}/kbs/assertions`, { method: 'POST', json: body }),
+  kbsReviewAssertion: (kg: string, id: string, body: { review_status: string; reviewer: string; reason?: string }) =>
+    request<KbsSnapshot>(`/kgs/${enc(kg)}/kbs/assertions/${enc(id)}/review`, { method: 'PATCH', json: body }),
+  kbsRelease: (kg: string) => request<KbsSnapshot>(`/kgs/${enc(kg)}/kbs/release`, { method: 'POST' }),
+  kbsReason: (kg: string, body: KbsReasonBody) =>
+    request<KbsReasonResult>(`/kgs/${enc(kg)}/kbs/reason`, { method: 'POST', json: body })
+}
+
+export type KbsPredicate = 'PART_OF' | 'ASSIGNED_TO' | 'PRIMARY_OWNER' | 'DEPENDS_ON' | 'DUE_AT' | 'HAS_STATUS'
+export type KbsCQ = 'CQ1' | 'CQ2' | 'CQ3' | 'CQ4' | 'CQ5' | 'CQ6' | 'CQ7' | 'CQ8'
+export type KbsClaimStatus = 'Supported' | 'Contradicted' | 'Undetermined' | 'Conflict'
+
+export interface KbsEntity {
+  id: string
+  label: string
+  kind: 'Person' | 'Project' | 'Task'
+}
+
+export interface KbsAssertion {
+  id: string
+  predicate: KbsPredicate
+  subject: string
+  object_value: string
+  valid_from: string
+  valid_to: string | null
+  review_status: 'pending' | 'approved' | 'rejected'
+  reviewer: string | null
+  reason: string | null
+  evidence_groups: { items: { message_id: string | null; quote: string; recorded_at: string; source_type: string }[] }[]
+}
+
+export interface KbsSnapshot {
+  version: string
+  policy_version: string
+  released_at: string | null
+  entities: Record<string, KbsEntity>
+  assertions: KbsAssertion[]
+}
+
+export interface KbsState {
+  draft: KbsSnapshot
+  versions: { version: string; policy_version: string; released_at: string | null; assertions: number }[]
+}
+
+export interface KbsAssertionBody {
+  predicate: KbsPredicate
+  subject: string
+  object_value: string
+  valid_from: string
+  valid_to?: string | null
+  quote: string
+  recorded_at?: string
+  source_type?: string
+  author?: string
+  review_status?: 'pending' | 'approved' | 'rejected'
+  reviewer?: string
+}
+
+export interface KbsReasonBody {
+  cq: KbsCQ
+  version?: string
+  valid_at: string
+  evidence_cutoff?: string
+  target_id?: string
+  secondary_id?: string
+}
+
+export interface KbsProofStep {
+  rule_id: string | null
+  conclusion: string
+  premise_ids: string[]
+  evidence: { message_id?: string | null; quote?: string; recorded_at?: string; source_type?: string }[]
+  note: string
+}
+
+export interface KbsReasonResult {
+  cq: KbsCQ
+  status: KbsClaimStatus
+  summary: string
+  version: string
+  policy_version: string
+  valid_at: string
+  evidence_cutoff: string
+  proof_trace: KbsProofStep[]
+  items: Record<string, unknown>[]
+  conflicts: Record<string, unknown>[]
+  missing_premises: string[]
 }
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))

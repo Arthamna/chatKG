@@ -1,0 +1,12 @@
+[20/11/26, 10.00.00] Pesan dan panggilan terenkripsi secara end-to-end. Tidak seorang pun di luar chat ini, termasuk WhatsApp, yang dapat membaca atau mendengarkannya.
+[20/11/26, 10.02.00] Anda: pagi semua, hari ini kita bahas dua proyek ya: Proyek Website HMTC sama Proyek Dokumentasi API.
+[20/11/26, 10.05.00] Anda: untuk Proyek Website HMTC ada tugas Landing Page. Aku ambil Landing Page dan jadi PJ utamanya ya.
+[20/11/26, 10.07.00] Sari: oke, aku juga pegang tugas Kalender Event yang masuk ke Proyek Website HMTC, sekalian aku jadi PJ utama Kalender Event.
+[20/11/26, 10.10.00] Anda: terus di Proyek Dokumentasi API ada tugas Panduan Endpoint.
+Aku juga yang pegang dan jadi PJ utama Panduan Endpoint ya biar seragam.
+[20/11/26, 10.12.00] dim: <gambar tidak disertakan>
+[20/11/26, 10.13.00] dim: aku bantu ngerjain Panduan Endpoint juga ya.
+[20/11/26, 10.15.00] Sari: deadline Landing Page tanggal 20 November 2026 jam 17.00 WIB ya.
+[20/11/26, 10.16.00] Anda: deadline Panduan Endpoint tanggal 21 November 2026 jam 12.00 WIB.
+[20/11/26, 15.30.00] Anda: update: Landing Page udah done ya!
+[20/11/26, 16.00.00] dim: Panduan Endpoint masih open ya, tinggal contoh responsnya.

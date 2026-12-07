@@ -1,0 +1,21 @@
+[14/11/26, 08.30.00] Pesan dan panggilan terenkripsi secara end-to-end. Tidak seorang pun di luar chat ini, termasuk WhatsApp, yang dapat membaca atau mendengarkannya.
+[14/11/26, 08.32.10] Andi: p
+[14/11/26, 08.32.25] Andi: gaes untuk Proyek Tracker Kuliah kita bagi tugas ya: Skema Auth, Endpoint Presensi, sama Dashboard Mahasiswa.
+[14/11/26, 08.34.00] Budi: siap, tugas Skema Auth masuk ke Proyek Tracker Kuliah ya. Aku yang kerjain dan jadi penanggung jawab utama Skema Auth.
+[14/11/26, 08.35.15] Citra: aku ikut bantu Skema Auth juga deh biar cepet beres.
+[14/11/26, 08.36.40] Andi: tugas Endpoint Presensi juga bagian dari Proyek Tracker Kuliah, aku ambil dan jadi PJ utamanya ya.
+[14/11/26, 08.38.00] Citra: Endpoint Presensi tergantung Skema Auth selesai dulu kan?
+[14/11/26, 08.38.30] Andi: bener cit, Endpoint Presensi baru bisa jalan setelah Skema Auth selesai.
+[14/11/26, 08.40.00] Citra: oke kalau gitu aku pegang tugas Dashboard Mahasiswa sekaligus jadi PJ utamanya (bagian dari Proyek Tracker Kuliah juga).
+[14/11/26, 08.41.10] Citra: dan Dashboard Mahasiswa baru bisa integrasi setelah Endpoint Presensi selesai ya.
+[14/11/26, 08.45.00] Budi: deadline Skema Auth kita lock tanggal 15 November 2026 jam 12.00 WIB ya.
+[14/11/26, 08.46.00] Andi: deadline Endpoint Presensi tanggal 16 November 2026 jam 16.00 WIB, sepakat?
+[14/11/26, 08.46.30] Citra: sepakat ndi.
+[14/11/26, 08.47.00] Budi: <stiker tidak disertakan>
+[15/11/26, 10.00.00] Budi: update: Skema Auth masih open ya, lagi cek migrasi.
+[15/11/26, 13.15.00] Budi: eh koreksi gaes, ternyata Skema Auth udah done dari jam 11.45 tadi, lupa push laporan.
+[16/11/26, 14.00.00] Andi: info tugas Endpoint Presensi masih open ya, lagi debug token.
+[16/11/26, 15.10.00] Andi: boleh minta tolong ga, deadline Endpoint Presensi kita undur jadi 16 November 2026 jam 20.00 WIB?
+[16/11/26, 15.12.00] Citra: aman ndi, sepakat deadline Endpoint Presensi diundur jadi 16 November 2026 jam 20.00 WIB.
+[16/11/26, 15.15.00] Citra: btw malam ini ada yang mau makan bareng ga?
+[16/11/26, 15.16.00] Budi: Pesan ini dihapus

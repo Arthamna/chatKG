@@ -1,0 +1,49 @@
+[22/11/26, 19.00.00] Pesan dan panggilan terenkripsi secara end-to-end. Tidak seorang pun di luar chat ini, termasuk WhatsApp, yang dapat membaca atau mendengarkannya.
+[22/11/26, 19.01.05] Rizky: p
+[22/11/26, 19.01.08] Rizky: p
+[22/11/26, 19.01.12] Rizky: p rek tangi rek, ojo turu ae
+[22/11/26, 19.02.30] Nadia: <stiker tidak disertakan>
+[22/11/26, 19.02.45] Nadia: opo'o seh ky bengok-bengok malem minggu, lagi mangan penyetan iki lho
+[22/11/26, 19.03.20] Bagus: jangkrik baru mari udan deras ndek Keputih, HPku teles kabeh wkwk
+[22/11/26, 19.04.10] Anda: wkwk sabar gus, eh rek mumpung kumpul kabeh, Proyek Sistem Antrean Kantin iki kudu mulai digarap saiki lho, dosen e wes takon progres
+[22/11/26, 19.05.00] Rizky: gas lah, ayo bagi tugas ndek kene ben gak saling tunggu
+[22/11/26, 19.05.40] Anda: oke, nang Proyek Sistem Antrean Kantin iki ada 4 tugas yo: Desain ERD, API Antrean, Tampilan Kasir, karo Uji Beban.
+[22/11/26, 19.06.15] Nadia: <stiker tidak disertakan>
+[22/11/26, 19.06.50] Nadia: aku sing nyekel Desain ERD ae wes, sekalian aku dadi penanggung jawab utama Desain ERD yo rek.
+[22/11/26, 19.07.30] Bagus: mantap nad, aku melu bantu ngerapikno Desain ERD juga yo ben cepet mari
+[22/11/26, 19.08.10] Rizky: lha sing API Antrean sopo? ojo aku tok sing ngoding backend rek, kesel ndasku
+[22/11/26, 19.09.00] Anda: tenang ky, API Antrean tak ambil aku ae, sekalian aku sing dadi PJ utama API Antrean.
+[22/11/26, 19.09.45] Rizky: nah ngono ta, adil. berarti aku bagian Tampilan Kasir ae yo, sekalian aku PJ utamane Tampilan Kasir.
+[22/11/26, 19.10.20] Bagus: eh tunggu, kabeh tugas mau masuk Proyek Sistem Antrean Kantin kabeh kan? termasuk Uji Beban?
+[22/11/26, 19.10.55] Anda: iyo bener gus, Desain ERD, API Antrean, Tampilan Kasir, karo Uji Beban iku bagian dari Proyek Sistem Antrean Kantin kabeh.
+[22/11/26, 19.11.30] Bagus: sip, nek ngono Uji Beban tak pegang aku ae yo, aku PJ utamane Uji Beban.
+[22/11/26, 19.12.10] Nadia: eh rek, ngopi ndek Warkop Pitulikur po'o? sumpek ndek kosan terus
+[22/11/26, 19.12.40] Rizky: gas ndek kono! tapi bahas dependensi sik ben gak salah arah
+[22/11/26, 19.13.15] Anda: bener ky. API Antrean iku baru iso mlaku nek Desain ERD wes mari dhisik yo, soale struktur tabele butuh ERD.
+[22/11/26, 19.14.00] Rizky: terus Tampilan Kasir juga tergantung API Antrean kan? gak iso integrasi nek API Antrean durung beres
+[22/11/26, 19.14.40] Anda: iyo ky, Tampilan Kasir baru iso lanjut setelah API Antrean selesai.
+[22/11/26, 19.15.20] Bagus: lha Uji Beban? jelas nunggu Tampilan Kasir beres dhisik yo baru iso dites end-to-end?
+[22/11/26, 19.15.55] Rizky: iyo gus, Uji Beban tergantung Tampilan Kasir selesai.
+[22/11/26, 19.16.30] Nadia: <gambar tidak disertakan>
+[22/11/26, 19.16.45] Nadia: eh salah kirim foto kucing wkwk, sek tak hapus
+[22/11/26, 19.17.00] Nadia: Pesan ini telah dihapus.
+[22/11/26, 19.18.10] Nadia: balik ke jadwal rek: deadline Desain ERD tak patok sesuk tanggal 23 November 2026 jam 15.00 WIB yo, piye?
+[22/11/26, 19.18.50] Anda: setuju nad, aman iku 23 November jam 15.00 WIB.
+[22/11/26, 19.19.30] Anda: nek deadline API Antrean tanggal 24 November 2026 jam 12.00 WIB ya rek, ben sorene Rizky iso langsung integrasi Tampilan Kasir.
+[22/11/26, 19.20.15] Rizky: oke sepakat, jam 12.00 tanggal 24 Nov yo.
+[22/11/26, 19.21.00] Bagus: btw Uji Beban durung usah di-lock deadlinene sik ya, nunggu Tampilan Kasir jelas progres e.
+[22/11/26, 19.22.00] Rizky: [Diteruskan] Info diskon kopi susu ndek Gebang cuma sampe jam 10 malem rek!
+[22/11/26, 19.22.30] Bagus: wkwk iki grup tugas opo grup promo kopi rek
+[23/11/26, 13.00.00] Rizky: p
+[23/11/26, 13.00.20] Rizky: nad, Desain ERD yo opo? aman ta?
+[23/11/26, 13.15.00] Nadia: sek open ky, iki lagi benerno relasi tabel transaksi karo kasir.
+[23/11/26, 14.00.00] Bagus: aku melu ngecek relasine ya nad, bentar lagi beres iki.
+[23/11/26, 15.40.00] Nadia: eh rek sori telat ngabari!! ternyata Desain ERD wes beres (done) mulai jam 14.30 mau, aku ketiduran bar mangan siang wkwk <Pesan ini diedit>
+[23/11/26, 15.41.10] Anda: jangkrik ketiduran ta wkwk, yaudah alhamdulillah berarti Desain ERD aman wes done!
+[23/11/26, 15.42.00] Nadia: <stiker tidak disertakan>
+[24/11/26, 10.30.00] Anda: update rek: API Antrean sik open yo, lagi debug WebSocket antrean ben gak dobel nomor.
+[24/11/26, 11.15.00] Anda: rek, kayak e API Antrean gak nutut jam 12.00 iki, piye nek deadline API Antrean diundur dadi 24 November 2026 jam 18.00 WIB?
+[24/11/26, 11.17.00] Rizky: aman lih, sepakat deadline API Antrean diundur jadi 24 November 2026 jam 18.00 WIB.
+Tampilan Kasir ya sik open iki sambil nunggu API Antrean beres.
+[24/11/26, 11.20.00] Bagus: oke sip, semangat rek, ojo lali mangan!
+[24/11/26, 11.21.00] Rizky: <stiker tidak disertakan>

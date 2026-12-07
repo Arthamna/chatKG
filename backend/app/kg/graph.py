@@ -11,7 +11,7 @@ from graphiti_core.llm_client.config import LLMConfig
 from app.ai.cli_llm import ClaudeCodeClient, CodexClient
 from app.ai.cpu_models import CrossEncoderReranker, NoopReranker, SentenceTransformerEmbedder
 from app.ai.groq_llm import BudgetedGroqClient
-from app.ai.openrouter_llm import OpenRouterClient
+from app.ai.openrouter_llm import NvidiaClient, OpenRouterClient
 from app.ai.quota import Limits, QuotaBudget, WaitCallback
 from app.config import Settings, get_settings
 
@@ -33,6 +33,8 @@ _llm_client_module.get_extraction_language_instruction = _indonesian_instruction
 def build_budget(s: Settings, on_wait: WaitCallback | None = None) -> QuotaBudget:
     if s.llm_provider == 'openrouter':
         return QuotaBudget(Limits(rpm=s.openrouter_rpm, rpd=s.openrouter_rpd), s.quota_state_path, on_wait=on_wait)
+    if s.llm_provider == 'nvidia':
+        return QuotaBudget(Limits(rpm=s.nvidia_rpm, rpd=s.nvidia_rpd), s.quota_state_path, on_wait=on_wait)
     if s.uses_cli:
         return QuotaBudget(Limits(rpm=s.cli_rpm, rpd=s.cli_rpd), s.quota_state_path, on_wait=on_wait)
     limits = Limits(s.groq_rpm, s.groq_tpm, s.groq_rpd, s.groq_tpd).scaled(s.groq_budget_ratio)
@@ -66,6 +68,17 @@ def build_cli(s: Settings, budget: QuotaBudget) -> ClaudeCodeClient | CodexClien
 def build_generation(s: Settings, budget: QuotaBudget):
     if s.llm_provider == 'groq':
         return build_groq(s, budget)
+    if s.llm_provider == 'nvidia':
+        if not s.nvidia_api_key:
+            raise RuntimeError('NVIDIA_API_KEY belum diisi di .env')
+        return NvidiaClient(
+            LLMConfig(
+                api_key=s.nvidia_api_key, model=s.nvidia_model, temperature=0, max_tokens=s.nvidia_max_tokens
+            ),
+            budget,
+            incomplete_retries=s.nvidia_incomplete_retries,
+            enable_thinking=s.nvidia_enable_thinking,
+        )
     if s.uses_cli:
         return build_cli(s, budget)
     if not s.openrouter_api_key:
@@ -76,6 +89,7 @@ def build_generation(s: Settings, budget: QuotaBudget):
         ),
         budget,
         incomplete_retries=s.openrouter_incomplete_retries,
+        reasoning_effort=s.openrouter_reasoning_effort,
     )
 
 

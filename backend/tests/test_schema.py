@@ -149,22 +149,51 @@ async def test_discovery_includes_long_compacted_message_without_truncating_full
     assert prepared.episodes[0].body == body
 
 
-async def test_ingest_passes_reviewed_schema_and_resumes_completed_episodes():
+async def test_ingest_passes_reviewed_schema_and_resumes_completed_episodes(monkeypatch):
+    from graphiti_core.edges import EntityEdge, EpisodicEdge
+    from graphiti_core.nodes import EntityNode, EpisodicNode
+
     schema = Ontology.model_validate(example_schema())
+    payload = {
+        'entities': [
+            {'name': 'Ana', 'type': 'Person', 'summary': 'anggota', 'attributes': {}},
+            {'name': 'App', 'type': 'Product', 'summary': 'produk', 'attributes': {}},
+        ],
+        'facts': [
+            {'source': 'Ana', 'relation': 'DISCUSSES', 'target': 'App', 'fact': 'Ana membahas App', 'episode': 'new'}
+        ],
+    }
+    monkeypatch.setattr(EntityNode, 'generate_name_embedding', AsyncMock(return_value=None))
+    monkeypatch.setattr(EntityNode, 'save', AsyncMock(return_value=None))
+    monkeypatch.setattr(EpisodicNode, 'save', AsyncMock(return_value=None))
+    monkeypatch.setattr(EntityEdge, 'generate_embedding', AsyncMock(return_value=None))
+    monkeypatch.setattr(EntityEdge, 'save', AsyncMock(return_value=None))
+    monkeypatch.setattr(EpisodicEdge, 'save', AsyncMock(return_value=None))
+
+    execute_query = AsyncMock(side_effect=[([{'name': 'old', 'uuid': 'old-id'}], None, None), ([], None, None)])
     graphiti = SimpleNamespace(
-        driver=SimpleNamespace(execute_query=AsyncMock(return_value=([{'name': 'old', 'uuid': 'old-id'}], None, None))),
-        add_episode=AsyncMock(return_value=SimpleNamespace(episode=SimpleNamespace(uuid='new-id'), nodes=[], edges=[])),
+        driver=SimpleNamespace(execute_query=execute_query),
+        embedder=SimpleNamespace(),
+        llm_client=SimpleNamespace(generate_response=AsyncMock(return_value=payload)),
     )
     episodes = [
         SimpleNamespace(name=name, reference_time=datetime(2026, 11, 5), body='message', source_description='test')
-        for name in ('old', 'new')
+        for name in ('old', 'new', 'new2')
     ]
-    report = await ingest_episodes(graphiti, episodes, group_id='kg_test__draft', instructions='test', ontology=schema)
-    assert report.skipped == ['old'] and report.done == ['new']
-    kwargs = graphiti.add_episode.call_args.kwargs
-    assert set(kwargs['entity_types']) == {'Person', 'Product'}
-    assert kwargs['edge_type_map'] == {('Person', 'Product'): ['DISCUSSES']}
-    assert kwargs['previous_episode_uuids'] == ['old-id']
+    events = []
+    report = await ingest_episodes(
+        graphiti,
+        episodes,
+        group_id='kg_test__draft',
+        instructions='test',
+        progress=lambda kind, data: events.append((kind, data)),
+        ontology=schema,
+    )
+    assert report.skipped == ['old'] and report.done == ['new', 'new2']
+    assert graphiti.llm_client.generate_response.await_count == 1
+    assert report.nodes == 2 and report.edges == 1
+    done_events = [d for k, d in events if k == 'episode_done']
+    assert done_events and 'nodes' in done_events[0] and 'edges' in done_events[0]
 
 
 def test_changed_participant_mapping_invalidates_proposal():
@@ -174,3 +203,155 @@ def test_changed_participant_mapping_invalidates_proposal():
     src['schema_json'] = json.dumps({'source_key': source_key(src), 'ontology': example_schema()})
     assert proposal(src)
     assert proposal({**src, 'owner': 'Different'}) is None
+
+
+def test_duplicate_edge_type_map_pairs_are_merged():
+    raw = example_schema()
+    raw['edge_types'].append({'name': 'OWNS', 'description': 'owns'})
+    raw['edge_type_map'] = [
+        {'source': 'Person', 'target': 'Product', 'relations': ['DISCUSSES', 'DISCUSSES']},
+        {'source': 'Person', 'target': 'Product', 'relations': ['OWNS']},
+    ]
+    ont = Ontology.model_validate(raw)
+    assert ont.edge_type_map[0].relations == ['DISCUSSES', 'OWNS']
+    assert len(ont.edge_type_map) == 1
+
+
+async def test_discovery_prunes_unmapped_edge_types():
+    raw = example_schema()
+    raw['edge_types'].append({'name': 'UNUSED_REL', 'description': 'unused'})
+    prepared = SimpleNamespace(
+        parsed=SimpleNamespace(participants=['Ana'], tz='Asia/Jakarta'),
+        episodes=[SimpleNamespace(name='ep', start_local=datetime(2026, 11, 5), body='Ana: halo')],
+    )
+    llm = SimpleNamespace(generate_response=AsyncMock(return_value=raw))
+    ontology, _ = await discover_schema(llm, prepared, Ontology())
+    assert [e.name for e in ontology.edge_types] == ['DISCUSSES']
+
+
+async def test_discovery_prunes_undefined_edge_type_map_references():
+    raw = example_schema()
+    raw['edge_type_map'] = [
+        {'source': 'Person', 'target': 'Product', 'relations': ['DISCUSSES', 'UNDEFINED_REL']},
+        {'source': 'UnknownEntity', 'target': 'Product', 'relations': ['DISCUSSES']},
+    ]
+    prepared = SimpleNamespace(
+        parsed=SimpleNamespace(participants=['Ana'], tz='Asia/Jakarta'),
+        episodes=[SimpleNamespace(name='ep', start_local=datetime(2026, 11, 5), body='Ana: halo')],
+    )
+    llm = SimpleNamespace(generate_response=AsyncMock(return_value=raw))
+    ontology, _ = await discover_schema(llm, prepared, Ontology())
+    assert [(m.source, m.target, m.relations) for m in ontology.edge_type_map] == [
+        ('Person', 'Product', ['DISCUSSES'])
+    ]
+
+
+def test_deterministic_coordination_schema_extends_baseline():
+    from app.ai.discovery import deterministic_coordination_schema
+
+    baseline = Ontology.model_validate(example_schema())
+    ontology, sampled = deterministic_coordination_schema(baseline, episode_count=3)
+    assert sampled == 3
+    ontology.extend(baseline)
+    assert {'Person', 'Project', 'Task', 'Product'} <= {e.name for e in ontology.entity_types}
+    assert {'PART_OF', 'ASSIGNED_TO', 'PRIMARY_OWNER', 'DEPENDS_ON', 'DISCUSSES'} <= {
+        e.name for e in ontology.edge_types
+    }
+
+
+async def test_ingest_normalizes_predicates_directions_and_literal_labels(monkeypatch):
+    from graphiti_core.edges import EntityEdge, EpisodicEdge
+    from graphiti_core.nodes import EntityNode, EpisodicNode
+
+    saved_nodes: list[EntityNode] = []
+    saved_edges: list[EntityEdge] = []
+
+    async def cap_node(self, _driver):
+        saved_nodes.append(self)
+
+    async def cap_edge(self, _driver):
+        saved_edges.append(self)
+
+    monkeypatch.setattr(EntityNode, 'generate_name_embedding', AsyncMock(return_value=None))
+    monkeypatch.setattr(EntityNode, 'save', cap_node)
+    monkeypatch.setattr(EpisodicNode, 'save', AsyncMock(return_value=None))
+    monkeypatch.setattr(EntityEdge, 'generate_embedding', AsyncMock(return_value=None))
+    monkeypatch.setattr(EntityEdge, 'save', cap_edge)
+    monkeypatch.setattr(EpisodicEdge, 'save', AsyncMock(return_value=None))
+
+    payload = {
+        'entities': [
+            {'name': 'Andi', 'type': 'Person', 'summary': '', 'attributes': {}},
+            {'name': 'Endpoint Presensi', 'type': 'Task', 'summary': '', 'attributes': {}},
+        ],
+        'facts': [
+            {
+                'source': 'Andi',
+                'relation': 'PRIMARY_OWNER',
+                'target': 'Endpoint Presensi',
+                'fact': 'Andi PJ utama Endpoint Presensi',
+                'quote': '[08:36] Andi: aku ambil dan jadi PJ utamanya ya.',
+                'episode': 'ep1',
+            },
+            {
+                'source': 'Endpoint Presensi',
+                'relation': 'DEADLINE',
+                'target': '2026-11-16T16:00:00+07:00',
+                'fact': 'Deadline 16:00',
+                'quote': '[08:46] Andi: deadline Endpoint Presensi 16 Nov jam 16.00',
+                'episode': 'ep1',
+            },
+            {
+                'source': 'Endpoint Presensi',
+                'relation': 'DUE_AT',
+                'target': 'Endpoint Presensi',
+                'fact': 'Deadline baru 20:00',
+                'valid_at': '2026-11-16T20:00:00+07:00',
+                'quote': 'diundur jam 20.00',
+                'episode': 'ep1',
+            },
+            {
+                'source': 'Endpoint Presensi',
+                'relation': 'STATUS',
+                'target': 'open',
+                'fact': 'Status open',
+                'quote': '[14:00] Andi: info tugas Endpoint Presensi masih open ya',
+                'episode': 'ep1',
+            },
+            {
+                'source': 'Endpoint Presensi',
+                'relation': 'HAS_STATUS',
+                'target': 'open',
+                'fact': 'Duplikat status open',
+                'quote': 'duplikat',
+                'episode': 'ep1',
+            },
+            {
+                'source': 'Endpoint Presensi',
+                'relation': 'HAS_STATUS',
+                'target': 'unknown_status',
+                'fact': 'Status tidak valid',
+                'quote': 'invalid',
+                'episode': 'ep1',
+            },
+        ],
+    }
+    graphiti = SimpleNamespace(
+        driver=SimpleNamespace(execute_query=AsyncMock(return_value=([], None, None))),
+        embedder=SimpleNamespace(),
+        llm_client=SimpleNamespace(generate_response=AsyncMock(return_value=payload)),
+    )
+    ep = SimpleNamespace(name='ep1', reference_time=datetime(2026, 11, 14), body='chat', source_description='test')
+    await ingest_episodes(graphiti, [ep], group_id='kg_test__draft', instructions='')
+
+    by_uuid = {n.uuid: n for n in saved_nodes}
+    assert [(by_uuid[e.source_node_uuid].name, e.name, by_uuid[e.target_node_uuid].name) for e in saved_edges] == [
+        ('Endpoint Presensi', 'PRIMARY_OWNER', 'Andi'),
+        ('Endpoint Presensi', 'DUE_AT', '2026-11-16T16:00:00+07:00'),
+        ('Endpoint Presensi', 'DUE_AT', '2026-11-16T20:00:00+07:00'),
+        ('Endpoint Presensi', 'HAS_STATUS', 'open'),
+    ]
+    assert saved_edges[0].attributes['quote'] == '[08:36] Andi: aku ambil dan jadi PJ utamanya ya.'
+    labels_by_name = {n.name: n.labels for n in saved_nodes}
+    assert labels_by_name['2026-11-16T16:00:00+07:00'] == ['Entity', 'Timestamp']
+    assert labels_by_name['open'] == ['Entity', 'Status']

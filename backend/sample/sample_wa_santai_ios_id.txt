@@ -1,0 +1,39 @@
+[08/11/26, 19.01.02] Pesan dan panggilan terenkripsi secara end-to-end. Tidak seorang pun di luar chat ini, termasuk WhatsApp, yang dapat membaca atau mendengarkannya.
+[08/11/26, 19.02.10] Raka: p
+[08/11/26, 19.02.14] Raka: p
+[08/11/26, 19.02.25] Raka: info tugas fp kbse dong gaes, besok udah mulai cicil kan?
+[08/11/26, 19.03.40] Dinda: stiker tidak disertakan
+[08/11/26, 19.03.52] Dinda: wkwk sabar bang baru kelar makan geprek nih
+[08/11/26, 19.04.30] Bagas: gas lah, untuk Proyek Aplikasi Jadwal kita bagi tugas aja malem ini biar ga mepet
+[08/11/26, 19.05.15] Dinda: oke sip, berarti tugas desain database masuk ke Proyek Aplikasi Jadwal ya.
+Aku yang kerjain bagian desain database deh, sekalian jadi penanggung jawab utama tugas desain database.
+[08/11/26, 19.06.02] Raka: mantap din, aku ikut bantu kerjain desain database juga ya biar cepet
+[08/11/26, 19.06.45] Bagas: terus tugas backend API juga bagian dari Proyek Aplikasi Jadwal kan?
+aku ambil backend API ya, dan aku jadi PJ utamanya.
+[08/11/26, 19.07.30] Fajar: eh btw backend API bukannya baru bisa jalan setelah desain database selesai?
+[08/11/26, 19.08.12] Bagas: iya bener jar, backend API tergantung desain database, jadi nunggu desain database beres dulu baru bisa lanjut full.
+[08/11/26, 19.09.00] Fajar: oke kalo gitu aku pegang tugas halaman frontend ya, itu juga bagian dari Proyek Aplikasi Jadwal.
+[08/11/26, 19.09.22] Raka: jar, halaman frontend nunggu backend API selesai dulu ga?
+[08/11/26, 19.10.05] Fajar: iya, halaman frontend baru bisa lanjut integrasi setelah backend API selesai.
+[08/11/26, 19.11.40] Dinda: gimana kalau deadline desain database kita bikin tanggal 10 November jam 14.00? baru usul sih
+[08/11/26, 19.12.18] Bagas: aman banget, setuju! fix ya deadline desain database tanggal 10 November jam 14.00 WIB.
+[08/11/26, 19.12.50] Fajar: stiker tidak disertakan
+[08/11/26, 19.13.10] Raka: gas, sekalian deadline backend API tanggal 11 November jam 16.00 WIB ya, sepakat?
+[08/11/26, 19.13.45] Bagas: sepakat rak, lock jam 16.00 tanggal 11 Nov.
+[08/11/26, 19.14.20] Dinda: eh btw ntar malem ada yang mau mabar ga wkwk
+[08/11/26, 19.14.55] Fajar: Pesan ini telah dihapus.
+[09/11/26, 10.15.00] Raka: p
+[09/11/26, 10.15.12] Raka: din, buat tugas desain database kayaknya aku aja deh yang jadi penanggung jawab utama biar kamu fokus ngerapiin ERD
+[09/11/26, 10.16.30] Dinda: lah kan kemarin udah sepakat aku PJ utama desain database rak 😅
+[09/11/26, 10.17.05] Bagas: waduh ntar dulu deh bahas PJ desain database pas meet sore aja, bentar lagi kelas
+[10/11/26, 13.30.00] Dinda: update progress gaes: desain database masih open ya, lagi benerin relasi tabel terakhir
+[10/11/26, 13.31.10] Dinda: gambar tidak disertakan
+[10/11/26, 14.30.00] Raka: info din, desain database udah kelar belum? udah lewat jam 2 nih
+[10/11/26, 14.35.00] Dinda: masih open rak, dikit lagi kelar nih bentar
+[10/11/26, 15.10.00] Dinda: eh koreksi ya gaes!! ternyata file final desain database udah beres dari jam 14.20 tadi, aku salah buka tab lama wkwk
+[10/11/26, 15.11.02] Bagas: anjir wkwk yaudah aman berarti desain database udah done ya!
+[11/11/26, 13.00.00] Bagas: info tugas backend API masih open ya, lagi debug endpoint login
+[11/11/26, 15.00.00] Bagas: gaes boleh minta tolong ga, deadline backend API yang tadinya jam 16.00 kita undur jadi jam 20.00 hari ini ya?
+[11/11/26, 15.05.00] Raka: aman gas, sepakat deadline backend API diundur jadi 11 November jam 20.00 WIB.
+[11/11/26, 15.06.15] Fajar: oke sip, berarti halaman frontend masih open juga ya sambil nunggu backend API beres.
+[11/11/26, 15.07.00] Fajar: stiker tidak disertakan

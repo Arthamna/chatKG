@@ -1,15 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Copy, LoaderCircle, Network } from 'lucide-react'
 import { toast } from 'sonner'
 
-import GraphCanvas from '@/components/graph/GraphCanvas'
+import MarkdownText from '@/components/ask/MarkdownText'
 import WorkspaceMascot, { WorkspaceMark } from '@/components/layout/WorkspaceMascot'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
-import { useIsDark } from '@/hooks/useIsDark'
-import { layoutGraph } from '@/lib/graph'
-import { when } from '@/lib/time'
 import { fmt } from '@/lib/utils'
 import type { AskResult } from '@/lib/api'
 
@@ -28,26 +25,45 @@ export function ChatBubble({ text }: { text: string }) {
   )
 }
 
-export function AssistantMessage({ kg, kgLabel, result }: { kg: string; kgLabel: string; result: AskResult }) {
-  const dark = useIsDark()
-  const graph = useMemo(
-    () =>
-      layoutGraph(
-        result.subgraph.nodes.map((n) => ({ id: n.id, label: n.label, type: n.type })),
-        result.subgraph.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, label: e.label, tone: e.stale ? 'old' : undefined }))
-      ),
-    [result]
-  )
+export function AssistantMessage({
+  kg,
+  kgLabel,
+  result,
+  animate = false
+}: {
+  kg: string
+  kgLabel: string
+  result: AskResult
+  animate?: boolean
+}) {
+  const [shown, setShown] = useState(animate ? 0 : result.answer.length)
+
+  useEffect(() => {
+    if (!animate) {
+      setShown(result.answer.length)
+      return
+    }
+    setShown(0)
+    const total = result.answer.length
+    const step = Math.max(4, Math.ceil(total / 80))
+    const timer = setInterval(() => {
+      setShown((prev) => {
+        const next = Math.min(total, prev + step)
+        if (next >= total) clearInterval(timer)
+        return next
+      })
+    }, 16)
+    return () => clearInterval(timer)
+  }, [animate, result.answer])
+
+  const streaming = shown < result.answer.length
+  const displayedText = streaming ? result.answer.slice(0, shown) : result.answer
+
   return (
     <div className="flex gap-2.5">
       <WorkspaceMark />
       <div className="bg-muted border-divider min-w-0 flex-1 space-y-3 rounded-md border p-3 sm:p-4">
-        <p className="text-body-text text-sm leading-5 whitespace-pre-wrap wrap-anywhere">{result.answer}</p>
-        {graph.nodes.length > 0 && (
-          <div className="bg-background h-44 overflow-hidden rounded-md border">
-            <GraphCanvas data={graph} dark={dark} edgeLabels camera={{ ratio: 1.2 }} />
-          </div>
-        )}
+        <MarkdownText text={displayedText} streaming={streaming} />
         {result.references.length > 0 && (
           <ol className="border-divider space-y-1.5 border-t pt-3">
             {result.references.map((r) => (
@@ -92,13 +108,20 @@ export function AssistantMessage({ kg, kgLabel, result }: { kg: string; kgLabel:
 
 interface MessageListProps {
   messages: ChatMessage[]
+  animateFrom?: number
   loading: boolean
   loadingText?: string
   scope: string
   onSuggest: (q: string) => void
 }
 
-export default function MessageList({ messages, loading, loadingText, scope, onSuggest }: MessageListProps) {
+export default function MessageList({ messages, animateFrom = 0, loading, loadingText, scope, onSuggest }: MessageListProps) {
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages.length, loading])
+
   if (!messages.length) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-3 p-4 text-center sm:p-6">
@@ -121,7 +144,13 @@ export default function MessageList({ messages, loading, loadingText, scope, onS
         m.role === 'user' ? (
           <ChatBubble key={i} text={m.text} />
         ) : m.role === 'assistant' ? (
-          <AssistantMessage key={i} kg={m.kg} kgLabel={m.kgLabel} result={m.result} />
+          <AssistantMessage
+            key={i}
+            kg={m.kg}
+            kgLabel={m.kgLabel}
+            result={m.result}
+            animate={i >= animateFrom && i === messages.length - 1}
+          />
         ) : (
           <p key={i} className="bg-destructive-subtle text-destructive rounded-md p-3 text-sm">
             {m.text}
@@ -133,6 +162,7 @@ export default function MessageList({ messages, loading, loadingText, scope, onS
           <LoaderCircle className="size-4 animate-spin" /> {loadingText || `Mencari fakta di ${scope}…`}
         </p>
       )}
+      <div ref={bottomRef} />
     </div>
   )
 }

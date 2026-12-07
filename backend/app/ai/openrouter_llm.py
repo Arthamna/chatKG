@@ -41,8 +41,12 @@ def retry_seconds(value: str | None, fallback: float) -> float:
     return fallback
 
 
-class OpenRouterClient(LLMClient):
-    quota_key = 'openrouter:free'
+class OpenAICompatClient(LLMClient):
+    """Shared OpenAI-compatible client with quota budgeting, 429/503 retries, and schema repair."""
+
+    provider_name = 'openai'
+    base_url = 'https://api.openai.com/v1'
+    quota_key = 'openai'
 
     def __init__(
         self,
@@ -51,30 +55,42 @@ class OpenRouterClient(LLMClient):
         *,
         client=None,
         incomplete_retries: int = 3,
+        extra_body: dict | None = None,
         sleep=asyncio.sleep,
     ):
-        free_model(config.model or '')
+        self._validate_model(config.model or '')
         super().__init__(config, cache=False)
         self.budget = budget
         self.incomplete_retries = max(0, incomplete_retries)
+        self._extra_body = dict(extra_body or {})
         self.retry_sleep = sleep
         self.on_retry = None
         self._model_override: contextvars.ContextVar[str | None] = contextvars.ContextVar(
-            'openrouter_model_override', default=None
+            f'{self.provider_name}_model_override', default=None
         )
-        self._retry_callback: contextvars.ContextVar = contextvars.ContextVar('openrouter_retry_callback', default=None)
+        self._retry_callback: contextvars.ContextVar = contextvars.ContextVar(
+            f'{self.provider_name}_retry_callback', default=None
+        )
+        self._no_json_schema: set[str] = set()
+        self._no_response_format: set[str] = set()
         self.client = client or AsyncOpenAI(
             api_key=config.api_key,
-            base_url='https://openrouter.ai/api/v1',
+            base_url=self.base_url,
             max_retries=0,
             timeout=120,
         )
 
+    @staticmethod
+    def _validate_model(model: str) -> str:
+        if not model:
+            raise ValueError('Model LLM belum diisi')
+        return model
+
     def _get_provider_type(self):
-        return 'openrouter'
+        return self.provider_name
 
     def use_model(self, model: str):
-        free_model(model)
+        self._validate_model(model)
         client = self
 
         class ModelOverride:
@@ -99,18 +115,18 @@ class OpenRouterClient(LLMClient):
         return RetryCallback()
 
     async def complete(self, messages, *, model, max_tokens, temperature, json_mode, schema=None):
-        model = free_model(model)
+        model = self._validate_model(model)
         reserve = sum(estimate_tokens(m['content']) for m in messages) + max_tokens
         for attempt in range(8):
             reservation = await self.budget.acquire(self.quota_key, reserve)
-            extra = {'provider': {'require_parameters': True}}
+            extra = dict(self._extra_body)
             response_format = None
-            if schema:
+            if schema and model not in self._no_json_schema and model not in self._no_response_format:
                 response_format = {
                     'type': 'json_schema',
                     'json_schema': {'name': schema.__name__[:64], 'schema': schema.model_json_schema()},
                 }
-            elif json_mode:
+            elif (schema or json_mode) and model not in self._no_response_format:
                 response_format = {'type': 'json_object'}
             kwargs = {'response_format': response_format} if response_format else {}
             try:
@@ -123,6 +139,12 @@ class OpenRouterClient(LLMClient):
                     **kwargs,
                 )
             except openai.APIStatusError as e:
+                if e.status_code == 404 and response_format:
+                    if response_format.get('type') == 'json_schema':
+                        self._no_json_schema.add(model)
+                    else:
+                        self._no_response_format.add(model)
+                    continue
                 if e.status_code in (429, 503) and attempt < 7:
                     delay = retry_seconds(e.response.headers.get('retry-after'), min(60, 2 ** (attempt + 1)))
                     self.budget.block(self.quota_key, delay)
@@ -193,7 +215,13 @@ class OpenRouterClient(LLMClient):
                 await self.retry_sleep(delay)
                 continue
             try:
-                data = json.loads(content)
+                cleaned = content.strip()
+                if cleaned.startswith('```'):
+                    lines = cleaned.splitlines()[1:]
+                    if lines and lines[-1].strip() == '```':
+                        lines = lines[:-1]
+                    cleaned = '\n'.join(lines).strip()
+                data = json.loads(cleaned)
                 if not isinstance(data, dict):
                     raise TypeError('Respons harus berupa objek JSON')
                 if response_model:
@@ -205,3 +233,60 @@ class OpenRouterClient(LLMClient):
                 if schema_attempt >= 3:
                     raise
                 msgs.append({'role': 'user', 'content': f'Perbaiki JSON sesuai skema respons: {str(e)[:500]}'})
+
+
+class OpenRouterClient(OpenAICompatClient):
+    provider_name = 'openrouter'
+    base_url = 'https://openrouter.ai/api/v1'
+    quota_key = 'openrouter:free'
+
+    def __init__(
+        self,
+        config: LLMConfig,
+        budget: QuotaBudget,
+        *,
+        client=None,
+        incomplete_retries: int = 3,
+        reasoning_effort: str | None = 'none',
+        sleep=asyncio.sleep,
+    ):
+        extra: dict = {'provider': {'require_parameters': True}}
+        if reasoning_effort:
+            extra['reasoning'] = {'effort': reasoning_effort}
+        super().__init__(
+            config,
+            budget,
+            client=client,
+            incomplete_retries=incomplete_retries,
+            extra_body=extra,
+            sleep=sleep,
+        )
+
+    @staticmethod
+    def _validate_model(model: str) -> str:
+        return free_model(model)
+
+
+class NvidiaClient(OpenAICompatClient):
+    provider_name = 'nvidia'
+    base_url = 'https://integrate.api.nvidia.com/v1'
+    quota_key = 'nvidia'
+
+    def __init__(
+        self,
+        config: LLMConfig,
+        budget: QuotaBudget,
+        *,
+        client=None,
+        incomplete_retries: int = 3,
+        enable_thinking: bool = False,
+        sleep=asyncio.sleep,
+    ):
+        super().__init__(
+            config,
+            budget,
+            client=client,
+            incomplete_retries=incomplete_retries,
+            extra_body={'chat_template_kwargs': {'enable_thinking': enable_thinking}},
+            sleep=sleep,
+        )

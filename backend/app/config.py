@@ -24,12 +24,13 @@ class Settings(BaseSettings):
     # ---- Generation ----
     # openrouter / groq use an API key (token). claude-code / codex run the
     # locally installed CLI with the user's own login; no API key needed.
-    llm_provider: Literal['openrouter', 'groq', 'claude-code', 'codex'] = 'openrouter'
+    llm_provider: Literal['openrouter', 'groq', 'nvidia', 'claude-code', 'codex'] = 'openrouter'
     openrouter_api_key: str = ''
     openrouter_model: str = 'openrouter/free'
     openrouter_models: str = ''
     openrouter_max_tokens: int = 4096
     openrouter_incomplete_retries: int = 3
+    openrouter_reasoning_effort: str = 'none'
     openrouter_rpm: int = 100
     openrouter_rpd: int = 100
 
@@ -46,6 +47,15 @@ class Settings(BaseSettings):
     # Safety margin: only use this fraction of each limit.
     groq_budget_ratio: float = 0.9
     groq_answer_temperature: float = 0.2
+
+    nvidia_api_key: str = ''
+    nvidia_model: str = 'nvidia/nemotron-3-ultra-550b-a55b'
+    nvidia_models: str = ''
+    nvidia_max_tokens: int = 4096
+    nvidia_incomplete_retries: int = 3
+    nvidia_enable_thinking: bool = False
+    nvidia_rpm: int = 40
+    nvidia_rpd: int = 1000
 
     # ---- Agent CLIs (login-based; 'default' = the CLI's own configured model) ----
     claude_code_bin: str = 'claude'
@@ -91,7 +101,11 @@ class Settings(BaseSettings):
 
     @property
     def llm_api_key(self) -> str:
-        return {'openrouter': self.openrouter_api_key, 'groq': self.groq_api_key}.get(self.llm_provider, '')
+        return {
+            'openrouter': self.openrouter_api_key,
+            'groq': self.groq_api_key,
+            'nvidia': self.nvidia_api_key,
+        }.get(self.llm_provider, '')
 
     @property
     def llm_configured(self) -> bool:
@@ -103,6 +117,7 @@ class Settings(BaseSettings):
         return {
             'openrouter': self.openrouter_model,
             'groq': self.groq_model,
+            'nvidia': self.nvidia_model,
             'claude-code': self.claude_code_model,
             'codex': self.codex_model,
         }[self.llm_provider]
@@ -112,6 +127,7 @@ class Settings(BaseSettings):
         raw, fallback = {
             'openrouter': (self.openrouter_models, [self.openrouter_model]),
             'groq': (self.groq_models, [self.groq_model, self.groq_small_model]),
+            'nvidia': (self.nvidia_models, [self.nvidia_model]),
             'claude-code': (self.claude_code_models, [self.claude_code_model]),
             'codex': (self.codex_models, [self.codex_model]),
         }[self.llm_provider]

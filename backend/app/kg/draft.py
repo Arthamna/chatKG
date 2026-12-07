@@ -48,13 +48,20 @@ async def _episode_quotes(driver: GraphDriver, uuids: list[str]) -> dict[str, di
 
 
 def _quote(content: str, words: list[str]) -> str:
-    """The episode line that mentions the fact's entities, else the first line."""
+    """Pick the episode line that best matches the fact's entities/keywords."""
     lines = [x for x in content.splitlines() if x.strip()]
-    keys = [w.lower() for w in words if w]
+    if not lines:
+        return ''
+    keys = [w.lower() for w in words if w and len(w) > 1]
+    best_line = lines[0]
+    best_score = -1
     for line in lines:
-        if any(k in line.lower() for k in keys):
-            return line[:200]
-    return (lines[0] if lines else '')[:200]
+        low = line.lower()
+        score = sum(1 for k in keys if k in low)
+        if score > best_score:
+            best_score = score
+            best_line = line
+    return best_line[:200]
 
 
 # ---------------------------------------------------------------- review (A6)
@@ -70,9 +77,19 @@ async def review_changes(driver: GraphDriver, kg_id: str) -> dict[str, Any]:
 
     edges_all = [*d['edges']['added'], *d['edges']['changed'], *d['edges']['invalidated']]
     quotes = await _episode_quotes(driver, [ep for e in edges_all for ep in e.get('episodes', [])[:1]])
+    edge_quotes: dict[str, str] = {}
+    if edges_all:
+        qrows = await _q(
+            driver,
+            'MATCH ()-[r:RELATES_TO]->() WHERE r.uuid IN $u RETURN r.uuid AS uuid, r.quote AS quote',
+            u=[e['uuid'] for e in edges_all],
+        )
+        edge_quotes = {r['uuid']: r['quote'] for r in qrows if r.get('quote')}
 
     def edge_item(e: dict, kind: str) -> dict[str, Any]:
         ep = quotes.get((e.get('episodes') or [None])[0] or '', {})
+        fact_words = [w for w in re.findall(r'\w+', e.get('fact', '')) if len(w) > 3]
+        fallback_q = _quote(ep.get('content', ''), [e['source_name'], e['target_name'], *fact_words])
         return {
             'id': f'edge-{kind}:{e["uuid"]}',
             'kind': kind,
@@ -81,7 +98,7 @@ async def review_changes(driver: GraphDriver, kg_id: str) -> dict[str, Any]:
             'label': e['name'],
             'item': f'{e["source_name"]} —{e["name"]}→ {e["target_name"]}',
             'detail': e['fact'],
-            'quote': _quote(ep.get('content', ''), [e['source_name'], e['target_name']]),
+            'quote': edge_quotes.get(e['uuid']) or fallback_q,
             'source': ep.get('source', ''),
             'valid_at': e.get('valid_at'),
             'invalid_at': e.get('invalid_at'),

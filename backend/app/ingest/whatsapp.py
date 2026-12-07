@@ -24,7 +24,7 @@ Kind = Literal['text', 'media', 'system']
 OWNER_TOKENS = {'Anda', 'You'}
 
 LINE_RE = re.compile(
-    r'^\[(\d{1,2})/(\d{1,2})/(\d{2,4}), (\d{1,2}):(\d{2})(?::(\d{2}))?\s?([AP]M)?\] ([^:]+?): (.*)$',
+    r'^\[(\d{1,2})/(\d{1,2})/(\d{2,4}), (\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s?([AP]M)?\] ([^:]+?): (.*)$',
     re.IGNORECASE,
 )
 MEDIA_RE = re.compile(

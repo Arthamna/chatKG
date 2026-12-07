@@ -100,3 +100,19 @@ async def test_free_quota_error_becomes_retryable_error():
     assert caught.value.code == 'free_model_quota'
     assert caught.value.retry_after == 2
     assert str(caught.value) == 'Kuota model gratis belum mencukupi, mencoba ulang kembali'
+
+
+async def test_structural_question_uses_graph_overview_when_search_is_empty():
+    class FakeDriver:
+        async def execute_query(self, query, **kwargs):
+            if 'MATCH (n:Entity' in query:
+                return ([{'name': 'Andi', 'kind': 'Person'}, {'name': 'Skema Auth', 'kind': 'Task'}], None, None)
+            return ([{'s': 'Skema Auth', 'rel': 'ASSIGNED_TO', 't': 'Andi', 'stale': False}], None, None)
+
+    g = FakeGraphiti([], [])
+    g.driver = FakeDriver()
+    llm = FakeLLM(['Graf ini memiliki 2 node dan 1 relasi.'])
+    res = await ask_mod.ask(g, llm, 'menurutmu versi draftnya bagaimana?', group_id='kg_x__draft')
+    assert 'Struktur Graf:' in llm.prompts[0]
+    assert 'Skema Auth —ASSIGNED_TO→ Andi' in llm.prompts[0]
+    assert res.answer == 'Graf ini memiliki 2 node dan 1 relasi.'

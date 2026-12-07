@@ -158,7 +158,7 @@ export default function ExtractionPage() {
           </div>
         </Card>
 
-        <Card className="flex h-[420px] shrink-0 flex-col gap-3 p-6 lg:h-auto lg:w-80 xl:w-[460px]">
+        <Card className="flex h-[420px] shrink-0 flex-col gap-3 p-6 lg:sticky lg:top-4 lg:h-[520px] lg:w-80 xl:w-[460px]">
           <div className="space-y-1.5">
             <CardTitle>Live preview</CardTitle>
             <CardDescription>Isi draft, diperbarui tiap episode selesai</CardDescription>

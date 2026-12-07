@@ -4,7 +4,7 @@ import hashlib
 import json
 import keyword
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from graphiti_core.nodes import EntityNode
 from pydantic import BaseModel, ConfigDict, Field, create_model, model_validator
@@ -58,6 +58,28 @@ class Ontology(Definition):
     edge_types: list[EdgeType] = Field(default_factory=list, max_length=80)
     edge_type_map: list[TypeMap] = Field(default_factory=list, max_length=160)
     glossary: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode='before')
+    @classmethod
+    def _merge_edge_type_map(cls, data: Any) -> Any:
+        if not isinstance(data, dict) or not isinstance(data.get('edge_type_map'), list):
+            return data
+        merged: dict[tuple[str, str], list[str]] = {}
+        for item in data['edge_type_map']:
+            if (
+                not isinstance(item, dict)
+                or not isinstance(item.get('source'), str)
+                or not isinstance(item.get('target'), str)
+                or not isinstance(item.get('relations'), list)
+            ):
+                return data
+            rels = merged.setdefault((item['source'], item['target']), [])
+            for r in item['relations']:
+                if r not in rels:
+                    rels.append(r)
+        out = dict(data)
+        out['edge_type_map'] = [{'source': s, 'target': t, 'relations': rels} for (s, t), rels in merged.items()]
+        return out
 
     @model_validator(mode='after')
     def valid_references(self):

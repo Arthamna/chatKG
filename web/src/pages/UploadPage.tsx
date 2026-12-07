@@ -47,6 +47,7 @@ export default function UploadPage() {
   const [aliases, setAliases] = useState('')
   const [tz, setTz] = useState('')
   const [dateOrder, setDateOrder] = useState('auto')
+  const [mapMode, setMapMode] = useState<'deterministic' | 'llm'>('deterministic')
   const [model, setModel] = useState('')
   const [uploaded, setUploaded] = useState<{ kg: string; preview: SourcePreview } | null>(null)
   const preview = uploaded?.kg === kg ? uploaded.preview : null
@@ -115,14 +116,22 @@ export default function UploadPage() {
   const others = preview?.participants.filter((p) => p !== owner.trim()) ?? []
 
   const mapWithAi = async () => {
-    if (!preview || !kgInfo || !model || busy || creating || preview.duplicate_extractions.length) return
+    if (!preview || !kgInfo || busy || creating || preview.duplicate_extractions.length) return
+    if (mapMode === 'llm' && !model) return
     const id = ++requestId.current
     setBusy(true)
     setError(null)
     try {
-      const job = await api.startSchemaJob(kg, preview.source_id, model)
+      const job = await api.startSchemaJob(
+        kg,
+        preview.source_id,
+        mapMode === 'deterministic' ? 'deterministic' : model,
+        false,
+        mapMode
+      )
       if (id !== requestId.current) return
-      navigate(`/upload/model?kg=${encodeURIComponent(kg)}&source=${encodeURIComponent(preview.source_id)}&job=${job.id}`)
+      const jobQuery = job.status === 'done' ? '' : `&job=${job.id}`
+      navigate(`/upload/model?kg=${encodeURIComponent(kg)}&source=${encodeURIComponent(preview.source_id)}${jobQuery}`)
     } catch (e) {
       if (id === requestId.current) setError(errorText(e))
     } finally {
@@ -269,7 +278,7 @@ export default function UploadPage() {
               <p className="text-muted-foreground text-sm">
                 Peserta: {preview.participants.map((p) => <Badge key={p} variant="outline" className="mr-1">{p}</Badge>)}
               </p>
-              <ol className="space-y-3">
+              <ol className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
                 {preview.episodes.map((ep, i) => (
                   <li key={ep.name} className="rounded-md border p-3">
                     <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs">
@@ -286,7 +295,7 @@ export default function UploadPage() {
           )}
         </div>
 
-        <Card className="flex shrink-0 flex-col gap-4 p-6 lg:w-80 xl:w-[380px]">
+        <Card className="flex shrink-0 flex-col gap-4 p-6 lg:sticky lg:top-4 lg:h-fit lg:w-80 xl:w-[380px]">
           <div className="space-y-1.5">
             <CardTitle>Mapping chat</CardTitle>
             <CardDescription>Atur nama peserta dan model untuk ekstraksi</CardDescription>
@@ -299,11 +308,22 @@ export default function UploadPage() {
           </Field>
           {others.length > 0 && <p className="text-muted-foreground -mt-2 text-xs">Nama di file: {others.join(', ')}</p>}
           <SelectField
-            label="Model AI"
-            value={model}
-            onChange={setModel}
-            options={(health.data?.llm_models ?? []).map((value) => ({ value, label: value }))}
+            label="Metode pemetaan skema"
+            value={mapMode}
+            onChange={(v) => setMapMode(v as 'deterministic' | 'llm')}
+            options={[
+              { value: 'deterministic', label: 'Deterministik (Skema Proposal · Instan)' },
+              { value: 'llm', label: 'AI / LLM (Otomatis dari sampel)' }
+            ]}
           />
+          {mapMode === 'llm' && (
+            <SelectField
+              label="Model AI"
+              value={model}
+              onChange={setModel}
+              options={(health.data?.llm_models ?? []).map((value) => ({ value, label: value }))}
+            />
+          )}
           <details className="rounded-md border p-3">
             <summary className="cursor-pointer text-sm font-medium">Pengaturan waktu</summary>
             <div className="mt-3 grid gap-3 min-[480px]:grid-cols-2">
@@ -337,8 +357,19 @@ export default function UploadPage() {
             <Button variant="outline" size="sm" onClick={() => navigate('/kg')}>
               Batal
             </Button>
-            <Button size="sm" disabled={!preview || !kgInfo || busy || creating || !model || !health.data?.llm || !!preview.duplicate_extractions.length} onClick={mapWithAi}>
-              <Sparkles /> {busy ? 'Memulai AI…' : 'Petakan dengan AI'}
+            <Button
+              size="sm"
+              disabled={
+                !preview ||
+                !kgInfo ||
+                busy ||
+                creating ||
+                !!preview.duplicate_extractions.length ||
+                (mapMode === 'llm' && (!model || !health.data?.llm))
+              }
+              onClick={mapWithAi}
+            >
+              <Sparkles /> {busy ? 'Memulai…' : mapMode === 'deterministic' ? 'Petakan (Deterministik)' : 'Petakan dengan AI'}
             </Button>
           </div>
         </Card>

@@ -1,0 +1,14 @@
+[18/11/26, 09.00.00] Pesan dan panggilan terenkripsi secara end-to-end. Tidak seorang pun di luar chat ini, termasuk WhatsApp, yang dapat membaca atau mendengarkannya.
+[18/11/26, 09.05.00] Rina: pagi tim, untuk Proyek Evaluasi Model ada 3 tugas: Dataset Uji, Skrip Pengujian, dan Laporan Akhir.
+[18/11/26, 09.07.00] Doni: tugas Dataset Uji masuk Proyek Evaluasi Model ya. Aku yang kerjain dan jadi PJ utama Dataset Uji.
+[18/11/26, 09.08.30] Eko: aku juga ikut ditugaskan di Dataset Uji ya.
+[18/11/26, 09.10.00] Rina: tugas Skrip Pengujian dan Laporan Akhir juga masuk ke Proyek Evaluasi Model.
+[18/11/26, 09.12.00] Rina: aku ambil tugas Skrip Pengujian dan jadi PJ utamanya.
+[18/11/26, 09.14.00] Doni: aku bantu Skrip Pengujian juga ya.
+[18/11/26, 09.16.00] Rina: Skrip Pengujian baru bisa jalan setelah Dataset Uji selesai.
+[18/11/26, 09.17.00] Doni: tapi Dataset Uji juga butuh template dari Skrip Pengujian selesai dulu kan?
+[18/11/26, 09.18.00] Rina: iya sih, jadi Dataset Uji tergantung Skrip Pengujian juga.
+[18/11/26, 09.20.00] Eko: Laporan Akhir aku yang pegang, tapi status sama deadline-nya belum dibahas dulu ya.
+[18/11/26, 11.00.00] Rina: update: Dataset Uji sama Skrip Pengujian masih open ya.
+[18/11/26, 11.30.00] Eko: eh buat Dataset Uji kayaknya aku juga jadi PJ utamanya bareng Doni deh.
+[18/11/26, 12.00.00] Doni: mulai jam 12.00 ini, PJ utama Skrip Pengujian pindah dari Rina ke aku ya, Rina fokus ke hal lain.

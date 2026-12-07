@@ -11,6 +11,7 @@ import ReviewPage from '@/pages/ReviewPage'
 import GraphEditorPage from '@/pages/GraphEditorPage'
 import VersionsPage from '@/pages/VersionsPage'
 import AskPage from '@/pages/AskPage'
+import ReasoningPage from '@/pages/ReasoningPage'
 
 function Shell() {
   const { theme, toggle } = useTheme()
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="/kg/:id/graph" element={<GraphEditorPage />} />
           <Route path="/kg/:id/versions" element={<VersionsPage />} />
           <Route path="/ask" element={<AskPage />} />
+          <Route path="/reasoning" element={<ReasoningPage />} />
           <Route path="*" element={<Navigate to="/kg" replace />} />
         </Route>
       </Routes>

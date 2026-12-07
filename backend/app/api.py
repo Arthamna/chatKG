@@ -21,6 +21,12 @@ from pydantic import BaseModel, Field
 from app.config import Settings, get_settings
 from app.ingest.prepare import parse_aliases, prepare_source
 from app.jobs import JobRunner, save_source, source_record
+from app.kbs import Assertion, EntityRecord, EvidenceGroup, EvidenceItem, evaluate_cq
+from app.kbs import store as kbs_store
+from app.kbs.extract import apply_extraction_to_store, extract_kbs_candidates
+from app.kbs.models import CQId, EntityKind, Predicate, ReviewStatus
+from app.kbs.neo4j_bridge import snapshot_from_neo4j
+from app.kbs.seed import seed_coordination_demo
 from app.kg import draft as D
 from app.kg import versions as V
 from app.kg.ontology import DEFAULT_GLOSSARY, EDGE_TYPE_MAP, EDGE_TYPES, ENTITY_TYPES, INSTRUCTIONS_TEMPLATE
@@ -162,6 +168,45 @@ class SchemaEdit(BaseModel):
 class SchemaJobIn(BaseModel):
     force: bool = False
     model: str | None = None
+    mode: str = 'llm'
+
+
+class KbsEntityIn(BaseModel):
+    id: str = Field(min_length=1)
+    label: str = Field(min_length=1)
+    kind: EntityKind
+
+
+class KbsAssertionIn(BaseModel):
+    id: str | None = None
+    predicate: Predicate
+    subject: str = Field(min_length=1)
+    object_value: str | datetime
+    valid_from: datetime
+    valid_to: datetime | None = None
+    quote: str = Field(min_length=1)
+    recorded_at: datetime | None = None
+    message_id: str | None = None
+    source_type: str = 'manual'
+    author: str | None = None
+    review_status: ReviewStatus = 'pending'
+    reviewer: str | None = None
+    reason: str | None = None
+
+
+class KbsReviewIn(BaseModel):
+    review_status: ReviewStatus
+    reviewer: str = Field(min_length=1)
+    reason: str | None = None
+
+
+class KbsReasonIn(BaseModel):
+    cq: CQId
+    version: str | None = None
+    valid_at: datetime
+    evidence_cutoff: datetime | None = None
+    target_id: str | None = None
+    secondary_id: str | None = None
 
 
 def _kg_json(kg: V.KnowledgeGraph) -> dict[str, Any]:
@@ -392,7 +437,48 @@ def _routes(app: FastAPI) -> None:
 
     @app.post('/api/kgs/{kg_id}/sources/{source_id}/schema-jobs', status_code=202)
     async def schema_job(request: Request, kg_id: str, source_id: str, body: SchemaJobIn | None = None):
-        await source_for(request, kg_id, source_id)
+        src = await source_for(request, kg_id, source_id)
+        mode = body.mode if body else 'llm'
+        if mode == 'deterministic' or (body and body.model == 'deterministic'):
+            from app.ai.discovery import deterministic_coordination_schema
+            from app.jobs import _now, save_proposal
+            from app.kg.schema import active_schema
+
+            baseline = await active_schema(_d(request), kg_id)
+            ontology, sampled = deterministic_coordination_schema(baseline, 1)
+            job_id = f'det-{prepared_id}' if (prepared_id := src.get('id', source_id)[-8:]) else 'det-schema'
+            await V._q(
+                _d(request),
+                'MATCH (s:Source {id: $sid, kg_id: $kg}) SET s.schema_job_id = $job',
+                sid=source_id,
+                kg=kg_id,
+                job=job_id,
+            )
+            await save_proposal(
+                _d(request),
+                src,
+                ontology,
+                baseline,
+                job_id=job_id,
+                sampled=sampled,
+                model='deterministic',
+            )
+            now = _now()
+            return {
+                'id': job_id,
+                'kg_id': kg_id,
+                'source_id': source_id,
+                'kind': 'schema',
+                'model': 'deterministic',
+                'status': 'done',
+                'total': 1,
+                'done': 1,
+                'sampled_episodes': sampled,
+                'created_at': now,
+                'updated_at': now,
+                'finished_at': now,
+                'log': ['Pemetaan skema deterministik selesai (0 request LLM)'],
+            }
         if not request.app.state.llm:
             raise HTTPException(503, 'LLM belum dikonfigurasi (API key atau login CLI); periksa konfigurasi provider')
         s: Settings = request.app.state.settings
@@ -614,6 +700,163 @@ def _routes(app: FastAPI) -> None:
             'group_id': group_id,
             'version': version,
         }
+
+    # ------------------------------------------------------------ KBS rules
+
+    @app.get('/api/kgs/{kg_id}/kbs')
+    async def kbs_state(request: Request, kg_id: str, version: str = 'latest'):
+        await _kg(request, kg_id)
+        data_dir = request.app.state.settings.data_dir
+        st = kbs_store.load_kbs(data_dir, kg_id)
+        neo_snap = await snapshot_from_neo4j(_d(request), kg_id, version)
+        draft_snap = neo_snap if (neo_snap.assertions or neo_snap.entities) else st.draft
+        return {
+            'draft': draft_snap.model_dump(mode='json'),
+            'versions': [
+                {
+                    'version': r.version,
+                    'policy_version': r.policy_version,
+                    'released_at': r.released_at.isoformat() if r.released_at else None,
+                    'assertions': len(r.assertions),
+                }
+                for r in st.releases
+            ],
+        }
+
+    @app.post('/api/kgs/{kg_id}/kbs/entities', status_code=201)
+    async def kbs_add_entity(request: Request, kg_id: str, body: KbsEntityIn):
+        await _kg(request, kg_id)
+        st = kbs_store.add_entity(
+            request.app.state.settings.data_dir,
+            kg_id,
+            EntityRecord(id=body.id, label=body.label, kind=body.kind),
+        )
+        return st.draft.model_dump(mode='json')
+
+    @app.post('/api/kgs/{kg_id}/kbs/assertions', status_code=201)
+    async def kbs_add_assertion(request: Request, kg_id: str, body: KbsAssertionIn):
+        await _kg(request, kg_id)
+        data_dir = request.app.state.settings.data_dir
+        st = kbs_store.load_kbs(data_dir, kg_id)
+        aid = body.id or kbs_store.next_assertion_id(st)
+        rec_at = body.recorded_at or body.valid_from
+        ev = [
+            EvidenceGroup(
+                items=[
+                    EvidenceItem(
+                        message_id=body.message_id,
+                        quote=body.quote,
+                        recorded_at=rec_at,
+                        source_type='manual' if body.source_type == 'manual' else 'whatsapp',
+                        author=body.author,
+                    )
+                ]
+            )
+        ]
+        assertion = Assertion(
+            id=aid,
+            predicate=body.predicate,
+            subject=body.subject,
+            object_value=body.object_value,
+            valid_from=body.valid_from,
+            valid_to=body.valid_to,
+            evidence_groups=ev,
+            review_status=body.review_status,
+            reviewer=body.reviewer,
+            reviewed_at=datetime.now() if body.review_status != 'pending' and body.reviewer else None,
+            reason=body.reason,
+        )
+        updated = kbs_store.add_assertion(data_dir, kg_id, assertion)
+        return updated.draft.model_dump(mode='json')
+
+    @app.patch('/api/kgs/{kg_id}/kbs/assertions/{assertion_id}/review')
+    async def kbs_review_assertion(request: Request, kg_id: str, assertion_id: str, body: KbsReviewIn):
+        await _kg(request, kg_id)
+        try:
+            updated = kbs_store.review_assertion(
+                request.app.state.settings.data_dir,
+                kg_id,
+                assertion_id,
+                review_status=body.review_status,
+                reviewer=body.reviewer,
+                reason=body.reason,
+            )
+        except KeyError as e:
+            raise HTTPException(404, str(e)) from e
+        return updated.draft.model_dump(mode='json')
+
+    @app.post('/api/kgs/{kg_id}/kbs/release', status_code=201)
+    async def kbs_release(request: Request, kg_id: str):
+        await _kg(request, kg_id)
+        snap = kbs_store.release_snapshot(request.app.state.settings.data_dir, kg_id)
+        return snap.model_dump(mode='json')
+
+    @app.post('/api/kgs/{kg_id}/kbs/seed-demo')
+    async def kbs_seed_demo(request: Request, kg_id: str):
+        await _kg(request, kg_id)
+        st = seed_coordination_demo(request.app.state.settings.data_dir, kg_id)
+        return st.draft.model_dump(mode='json')
+
+    @app.post('/api/kgs/{kg_id}/kbs/extract-chat')
+    async def kbs_extract_chat(
+        request: Request,
+        kg_id: str,
+        file: Annotated[UploadFile, File()],
+        owner: Annotated[str, Form()] = 'Anda',
+        tz: Annotated[str, Form()] = 'Asia/Jakarta',
+        auto_approve: Annotated[bool, Form()] = True,
+        model: Annotated[str | None, Form()] = None,
+    ):
+        await _kg(request, kg_id)
+        llm = request.app.state.llm
+        if not llm:
+            raise HTTPException(503, 'API key LLM belum diisi; periksa konfigurasi provider')
+        raw_bytes = await file.read()
+        text = raw_bytes.decode('utf-8', errors='replace')
+        s: Settings = request.app.state.settings
+        try:
+            prepared = prepare_source(
+                text,
+                filename=file.filename or 'chat.txt',
+                owner=owner.strip() or 'Anda',
+                tz=tz or s.default_tz,
+                gap_hours=s.episode_gap_hours,
+                max_messages=s.episode_max_messages,
+            )
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        chosen_model = model or s.llm_model
+        extracted = await extract_kbs_candidates(llm, prepared.parsed, model=chosen_model, auto_approve=auto_approve)
+        st = apply_extraction_to_store(s.data_dir, kg_id, extracted, auto_approve=auto_approve)
+        return {
+            'draft': st.draft.model_dump(mode='json'),
+            'model': chosen_model,
+            'entities': len(extracted.entities),
+            'assertions': len(extracted.assertions),
+            'revisions': len(extracted.revisions),
+        }
+
+    @app.post('/api/kgs/{kg_id}/kbs/reason')
+    async def kbs_reason(request: Request, kg_id: str, body: KbsReasonIn):
+        await _kg(request, kg_id)
+        data_dir = request.app.state.settings.data_dir
+        neo_snap = await snapshot_from_neo4j(_d(request), kg_id, body.version)
+        if neo_snap.assertions:
+            snap = neo_snap
+        else:
+            try:
+                snap = kbs_store.get_snapshot(data_dir, kg_id, body.version)
+            except KeyError as e:
+                raise HTTPException(404, str(e)) from e
+        res = evaluate_cq(
+            snap,
+            body.cq,
+            valid_at=body.valid_at,
+            evidence_cutoff=body.evidence_cutoff,
+            target_id=body.target_id,
+            secondary_id=body.secondary_id,
+        )
+        return res.model_dump(mode='json')
 
 
 async def _subgraph(driver, edge_uuids: list[str]) -> dict[str, Any]:

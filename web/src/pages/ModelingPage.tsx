@@ -75,15 +75,22 @@ export default function ModelingPage() {
     setError('')
     setStarting(true)
     try {
-      const j = await api.startSchemaJob(
-        kg,
-        source,
-        proposal?.model ?? job.data?.model ?? health.data?.llm_model ?? '',
-        true
-      )
+      const chosenModel = proposal?.model ?? job.data?.model ?? health.data?.llm_model ?? ''
+      const mode = chosenModel === 'deterministic' ? 'deterministic' : 'llm'
+      const j = await api.startSchemaJob(kg, source, chosenModel, true, mode)
       setProposal(null)
       setOntology(null)
-      setJobId(j.id)
+      if (j.status === 'done') {
+        const p = await api.sourceSchema(kg, source)
+        if (p) {
+          setProposal(p)
+          setOntology(p.ontology)
+          setInstructions(p.extraction_instructions ?? '')
+        }
+        setJobId('')
+      } else {
+        setJobId(j.id)
+      }
     } catch (e) { setError(errorText(e)) }
     finally { setStarting(false) }
   }

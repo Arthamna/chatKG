@@ -18,7 +18,8 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
     { label: 'Upload', to: '/upload' },
     { label: 'Graph Editor', to: encodedKg ? `/kg/${encodedKg}/graph` : '/kg?pick=graph', pick: !kg },
     { label: 'Versions', to: encodedKg ? `/kg/${encodedKg}/versions` : '/kg?pick=versions', pick: !kg },
-    { label: 'Ask KG', to: `/ask${query}` }
+    { label: 'Ask KG', to: `/ask${query}` },
+    { label: 'Reasoning', to: `/reasoning${query}` }
   ]
 
   return (

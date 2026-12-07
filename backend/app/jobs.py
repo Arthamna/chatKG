@@ -21,7 +21,6 @@ from typing import Any
 
 from graphiti_core import Graphiti
 
-from app.ai.cli_llm import CliError
 from app.ai.openrouter_llm import IncompleteCompletion
 from app.config import Settings
 from app.ingest.prepare import prepare_source
@@ -281,10 +280,7 @@ class JobRunner:
         if (
             not job
             or job.get('kind', 'ingest') != 'ingest'
-            or not (
-                isinstance(error, IncompleteCompletion)
-                or (isinstance(error, CliError) and error.status_code in (503, 504))
-            )
+            or not isinstance(error, IncompleteCompletion)
             or maximum == 0
         ):
             return False
@@ -457,8 +453,11 @@ class JobRunner:
                     f'{extra}'
                 )
             kwargs = {'ontology': ontology} if ontology else {}
+            chosen = job.get('model')
+            if not chosen or chosen == 'deterministic':
+                chosen = self.settings.llm_model
             model_context = (
-                self.llm.use_model(job.get('model') or self.settings.llm_model)
+                self.llm.use_model(chosen)
                 if self.llm is not None and hasattr(self.llm, 'use_model')
                 else nullcontext()
             )
@@ -504,11 +503,35 @@ class JobRunner:
         await self._log(job_id, f'selesai · draft berisi {stats["nodes"]} entitas, {stats["edges"]} fakta')
 
     async def _discover(self, job, src, prepared):
-        from app.ai.discovery import discover_schema
+        from app.ai.discovery import deterministic_coordination_schema, discover_schema
+
+        baseline = await active_schema(self.driver, job['kg_id'])
+        if job.get('model') == 'deterministic':
+            await self._update(job['id'], status='running', started_at=_now(), total=1)
+            await self._log(job['id'], 'Memetakan skema koordinasi secara deterministik (0 request LLM)')
+            ontology, sampled = deterministic_coordination_schema(baseline, len(prepared.episodes))
+            await save_proposal(
+                self.driver,
+                src,
+                ontology,
+                baseline,
+                job_id=job['id'],
+                sampled=sampled,
+                model='deterministic',
+            )
+            await self._update(
+                job['id'],
+                status='done',
+                done=1,
+                sampled_episodes=sampled,
+                total_episodes=len(prepared.episodes),
+                finished_at=_now(),
+                resume_at=None,
+            )
+            return
 
         if not self.llm:
-            raise ValueError('LLM belum dikonfigurasi')
-        baseline = await active_schema(self.driver, job['kg_id'])
+            raise ValueError('API key LLM belum diisi')
         await self._update(job['id'], status='running', started_at=_now(), total=1)
         await self._log(job['id'], 'Memetakan tipe dari sampel episode')
         pending = []

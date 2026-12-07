@@ -83,7 +83,7 @@ export default function ReviewPage() {
             </TabsList>
           </Tabs>
           {review.error && <p className="text-destructive text-sm">{review.error}</p>}
-          <ul className="space-y-3">
+          <ul className="max-h-[560px] space-y-3 overflow-y-auto pr-1">
             {visible.map((c) => (
               <ChangeRow
                 key={c.id}
@@ -97,8 +97,8 @@ export default function ReviewPage() {
           </ul>
         </Card>
 
-        <div className="flex shrink-0 flex-col gap-5 lg:w-80 xl:w-[420px]">
-          <Card className="flex h-[360px] flex-col gap-3 p-6 lg:h-auto lg:flex-1">
+        <div className="flex shrink-0 flex-col gap-5 lg:sticky lg:top-4 lg:h-fit lg:w-80 xl:w-[420px]">
+          <Card className="flex h-[360px] flex-col gap-3 p-6 lg:h-[380px]">
             <div className="space-y-1.5">
               <CardTitle>Preview draft</CardTitle>
               <CardDescription>Cincin hijau = baru</CardDescription>
