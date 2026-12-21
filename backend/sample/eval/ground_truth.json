@@ -1,159 +1,159 @@
 {
-  "description": "Ground truth evaluasi ekstraksi & reasoning untuk 3 sample chat WhatsApp beragam (mengacu pada Tabel 2.1 dan Bab 4 Proposal).",
+  "description": "Ground truth evaluasi ekstraksi & reasoning untuk 5 skenario chat WhatsApp variatif & multibahasa (Indo-Inggris, Full English, Jaksel Slang, Suroboyoan, dan Indo-Jawa).",
   "scenarios": [
     {
-      "id": "chat_01_deadline_dan_revisi",
-      "file": "chat_01_deadline_dan_revisi.txt",
-      "owner": "Andi",
-      "aliases": {},
+      "id": "chat_01_id_en",
+      "file": "chat_01_id_en.txt",
+      "owner": "Dina",
+      "aliases": {"raf": "Rafi"},
       "focus": [
-        "Revisi status berlaku surut (open -> done sejak 11:45, dicatat 13:15)",
-        "Pengunduran deadline (16:00 -> 20:00)",
-        "Dependensi berantai (Dashboard Mahasiswa -> Endpoint Presensi -> Skema Auth)",
-        "Noise filtering (p, stiker, pesan dihapus, ajakan makan)"
+        "Campuran Bahasa Indonesia & Inggris + token 'You' dipetakan ke Dina + alias 'raf' -> 'Rafi'",
+        "Revisi status berlaku surut (open -> done sejak 11:30, dicatat 14:15)",
+        "Pengunduran deadline (16:00 -> 21:00)",
+        "Dependensi berantai (Push Notification -> Transfer QRIS -> OAuth Login)"
       ],
       "entities": [
-        {"id": "p_andi", "label": "Andi", "kind": "Person"},
-        {"id": "p_budi", "label": "Budi", "kind": "Person"},
-        {"id": "p_citra", "label": "Citra", "kind": "Person"},
-        {"id": "g_tracker", "label": "Proyek Tracker Kuliah", "kind": "Project"},
-        {"id": "t_auth", "label": "Skema Auth", "kind": "Task"},
-        {"id": "t_presensi", "label": "Endpoint Presensi", "kind": "Task"},
-        {"id": "t_dash", "label": "Dashboard Mahasiswa", "kind": "Task"}
+        {"id": "p_dina", "label": "Dina", "kind": "Person"},
+        {"id": "p_rafi", "label": "Rafi", "kind": "Person"},
+        {"id": "p_maya", "label": "Maya", "kind": "Person"},
+        {"id": "g_banking", "label": "Proyek Mobile Banking", "kind": "Project"},
+        {"id": "t_oauth", "label": "OAuth Login", "kind": "Task"},
+        {"id": "t_qris", "label": "Transfer QRIS", "kind": "Task"},
+        {"id": "t_notif", "label": "Push Notification", "kind": "Task"}
       ],
       "assertions": [
-        {"id": "F1", "predicate": "PART_OF", "subject": "t_auth", "object_value": "g_tracker", "valid_from": "2026-11-14T08:34:00+07:00", "message_id": "m4", "quote": "tugas Skema Auth masuk ke Proyek Tracker Kuliah ya."},
-        {"id": "F2", "predicate": "ASSIGNED_TO", "subject": "t_auth", "object_value": "p_budi", "valid_from": "2026-11-14T08:34:00+07:00", "message_id": "m4", "quote": "Aku yang kerjain dan jadi penanggung jawab utama Skema Auth."},
-        {"id": "F3", "predicate": "PRIMARY_OWNER", "subject": "t_auth", "object_value": "p_budi", "valid_from": "2026-11-14T08:34:00+07:00", "message_id": "m4", "quote": "Aku yang kerjain dan jadi penanggung jawab utama Skema Auth."},
-        {"id": "F4", "predicate": "ASSIGNED_TO", "subject": "t_auth", "object_value": "p_citra", "valid_from": "2026-11-14T08:35:15+07:00", "message_id": "m5", "quote": "aku ikut bantu Skema Auth juga deh biar cepet beres."},
-        {"id": "F5", "predicate": "PART_OF", "subject": "t_presensi", "object_value": "g_tracker", "valid_from": "2026-11-14T08:36:40+07:00", "message_id": "m6", "quote": "tugas Endpoint Presensi juga bagian dari Proyek Tracker Kuliah"},
-        {"id": "F6", "predicate": "ASSIGNED_TO", "subject": "t_presensi", "object_value": "p_andi", "valid_from": "2026-11-14T08:36:40+07:00", "message_id": "m6", "quote": "aku ambil dan jadi PJ utamanya ya."},
-        {"id": "F7", "predicate": "PRIMARY_OWNER", "subject": "t_presensi", "object_value": "p_andi", "valid_from": "2026-11-14T08:36:40+07:00", "message_id": "m6", "quote": "aku ambil dan jadi PJ utamanya ya."},
-        {"id": "F8", "predicate": "DEPENDS_ON", "subject": "t_presensi", "object_value": "t_auth", "valid_from": "2026-11-14T08:38:30+07:00", "message_id": "m8", "quote": "Endpoint Presensi baru bisa jalan setelah Skema Auth selesai."},
-        {"id": "F9", "predicate": "PART_OF", "subject": "t_dash", "object_value": "g_tracker", "valid_from": "2026-11-14T08:40:00+07:00", "message_id": "m9", "quote": "bagian dari Proyek Tracker Kuliah juga"},
-        {"id": "F10", "predicate": "ASSIGNED_TO", "subject": "t_dash", "object_value": "p_citra", "valid_from": "2026-11-14T08:40:00+07:00", "message_id": "m9", "quote": "aku pegang tugas Dashboard Mahasiswa sekaligus jadi PJ utamanya"},
-        {"id": "F11", "predicate": "PRIMARY_OWNER", "subject": "t_dash", "object_value": "p_citra", "valid_from": "2026-11-14T08:40:00+07:00", "message_id": "m9", "quote": "aku pegang tugas Dashboard Mahasiswa sekaligus jadi PJ utamanya"},
-        {"id": "F12", "predicate": "DEPENDS_ON", "subject": "t_dash", "object_value": "t_presensi", "valid_from": "2026-11-14T08:41:10+07:00", "message_id": "m10", "quote": "Dashboard Mahasiswa baru bisa integrasi setelah Endpoint Presensi selesai ya."},
-        {"id": "F13", "predicate": "DUE_AT", "subject": "t_auth", "object_value": "2026-11-15T12:00:00+07:00", "valid_from": "2026-11-14T08:45:00+07:00", "message_id": "m11", "quote": "deadline Skema Auth kita lock tanggal 15 November 2026 jam 12.00 WIB ya."},
-        {"id": "F14", "predicate": "DUE_AT", "subject": "t_presensi", "object_value": "2026-11-16T16:00:00+07:00", "valid_from": "2026-11-14T08:46:30+07:00", "message_id": "m12", "quote": "deadline Endpoint Presensi tanggal 16 November 2026 jam 16.00 WIB"},
-        {"id": "F15", "predicate": "HAS_STATUS", "subject": "t_auth", "object_value": "open", "valid_from": "2026-11-15T10:00:00+07:00", "message_id": "m15", "quote": "Skema Auth masih open ya"},
-        {"id": "F16", "predicate": "HAS_STATUS", "subject": "t_auth", "object_value": "done", "valid_from": "2026-11-15T11:45:00+07:00", "recorded_at": "2026-11-15T13:15:00+07:00", "message_id": "m16", "quote": "ternyata Skema Auth udah done dari jam 11.45 tadi"},
-        {"id": "F17", "predicate": "HAS_STATUS", "subject": "t_presensi", "object_value": "open", "valid_from": "2026-11-16T14:00:00+07:00", "message_id": "m17", "quote": "tugas Endpoint Presensi masih open ya"},
-        {"id": "F18", "predicate": "DUE_AT", "subject": "t_presensi", "object_value": "2026-11-16T20:00:00+07:00", "valid_from": "2026-11-16T15:12:00+07:00", "message_id": "m19", "quote": "sepakat deadline Endpoint Presensi diundur jadi 16 November 2026 jam 20.00 WIB."}
+        {"id": "F1", "predicate": "PART_OF", "subject": "t_oauth", "object_value": "g_banking", "valid_from": "2026-12-01T09:02:30+07:00", "message_id": "m2", "quote": "oke OAuth Login masuk ke Proyek Mobile Banking ya."},
+        {"id": "F2", "predicate": "ASSIGNED_TO", "subject": "t_oauth", "object_value": "p_rafi", "valid_from": "2026-12-01T09:02:30+07:00", "message_id": "m2", "quote": "I'll handle OAuth Login and act as the primary owner."},
+        {"id": "F3", "predicate": "PRIMARY_OWNER", "subject": "t_oauth", "object_value": "p_rafi", "valid_from": "2026-12-01T09:02:30+07:00", "message_id": "m2", "quote": "I'll handle OAuth Login and act as the primary owner."},
+        {"id": "F4", "predicate": "ASSIGNED_TO", "subject": "t_oauth", "object_value": "p_maya", "valid_from": "2026-12-01T09:03:40+07:00", "message_id": "m3", "quote": "aku ikut bantu OAuth Login juga ya raf biar cepet kelar."},
+        {"id": "F5", "predicate": "PART_OF", "subject": "t_qris", "object_value": "g_banking", "valid_from": "2026-12-01T09:05:00+07:00", "message_id": "m4", "quote": "kalau Transfer QRIS (bagian dari Proyek Mobile Banking)"},
+        {"id": "F6", "predicate": "ASSIGNED_TO", "subject": "t_qris", "object_value": "p_dina", "valid_from": "2026-12-01T09:05:00+07:00", "message_id": "m4", "quote": "aku yang pegang dan jadi penanggung jawab utamanya."},
+        {"id": "F7", "predicate": "PRIMARY_OWNER", "subject": "t_qris", "object_value": "p_dina", "valid_from": "2026-12-01T09:05:00+07:00", "message_id": "m4", "quote": "aku yang pegang dan jadi penanggung jawab utamanya."},
+        {"id": "F8", "predicate": "DEPENDS_ON", "subject": "t_qris", "object_value": "t_oauth", "valid_from": "2026-12-01T09:07:00+07:00", "message_id": "m6", "quote": "Transfer QRIS depends on OAuth Login selesai dulu."},
+        {"id": "F9", "predicate": "PART_OF", "subject": "t_notif", "object_value": "g_banking", "valid_from": "2026-12-01T09:08:10+07:00", "message_id": "m7", "quote": "aku ambil Push Notification ya, masuk Proyek Mobile Banking juga"},
+        {"id": "F10", "predicate": "ASSIGNED_TO", "subject": "t_notif", "object_value": "p_maya", "valid_from": "2026-12-01T09:08:10+07:00", "message_id": "m7", "quote": "aku ambil Push Notification ya, masuk Proyek Mobile Banking juga dan aku PJ utamanya."},
+        {"id": "F11", "predicate": "PRIMARY_OWNER", "subject": "t_notif", "object_value": "p_maya", "valid_from": "2026-12-01T09:08:10+07:00", "message_id": "m7", "quote": "aku ambil Push Notification ya, masuk Proyek Mobile Banking juga dan aku PJ utamanya."},
+        {"id": "F12", "predicate": "DEPENDS_ON", "subject": "t_notif", "object_value": "t_qris", "valid_from": "2026-12-01T09:09:30+07:00", "message_id": "m8", "quote": "Push Notification baru bisa dites setelah Transfer QRIS selesai ya."},
+        {"id": "F13", "predicate": "DUE_AT", "subject": "t_oauth", "object_value": "2026-12-02T12:00:00+07:00", "valid_from": "2026-12-01T09:12:00+07:00", "message_id": "m10", "quote": "let's lock the deadline for OAuth Login on 2 December 2026 at 12.00 WIB."},
+        {"id": "F14", "predicate": "DUE_AT", "subject": "t_qris", "object_value": "2026-12-03T16:00:00+07:00", "valid_from": "2026-12-01T09:13:30+07:00", "message_id": "m11", "quote": "deadline Transfer QRIS kita set 3 December 2026 jam 16.00 WIB ya."},
+        {"id": "F15", "predicate": "HAS_STATUS", "subject": "t_oauth", "object_value": "open", "valid_from": "2026-12-02T10:30:00+07:00", "message_id": "m12", "quote": "OAuth Login masih open ya"},
+        {"id": "F16", "predicate": "HAS_STATUS", "subject": "t_oauth", "object_value": "done", "valid_from": "2026-12-02T11:30:00+07:00", "recorded_at": "2026-12-02T14:15:00+07:00", "message_id": "m13", "quote": "actually OAuth Login udah done sejak jam 11.30 tadi"},
+        {"id": "F17", "predicate": "HAS_STATUS", "subject": "t_qris", "object_value": "open", "valid_from": "2026-12-03T13:45:00+07:00", "message_id": "m14", "quote": "info Transfer QRIS masih open ya"},
+        {"id": "F18", "predicate": "DUE_AT", "subject": "t_qris", "object_value": "2026-12-03T21:00:00+07:00", "valid_from": "2026-12-03T15:08:00+07:00", "message_id": "m16", "quote": "sepakat deadline Transfer QRIS diundur jadi 3 December 2026 jam 21.00 WIB."}
       ],
       "revisions": [
-        {"id": "REV1", "target_id": "F15", "effective_at": "2026-11-15T11:45:00+07:00", "replacement_id": "F16", "recorded_at": "2026-11-15T13:15:00+07:00"},
-        {"id": "REV2", "target_id": "F14", "effective_at": "2026-11-16T15:12:00+07:00", "replacement_id": "F18", "recorded_at": "2026-11-16T15:12:00+07:00"}
+        {"id": "REV1", "target_id": "F15", "effective_at": "2026-12-02T11:30:00+07:00", "replacement_id": "F16", "recorded_at": "2026-12-02T14:15:00+07:00"},
+        {"id": "REV2", "target_id": "F14", "effective_at": "2026-12-03T15:08:00+07:00", "replacement_id": "F18", "recorded_at": "2026-12-03T15:08:00+07:00"}
       ],
       "expected_conflicts": [],
       "competency_questions": [
-        {"cq": "CQ8", "target": "t_auth", "valid_at": "2026-11-15T12:30:00+07:00", "evidence_cutoff": "2026-11-15T12:30:00+07:00", "expected_status": "Supported", "expected_value": "open"},
-        {"cq": "CQ8", "target": "t_auth", "valid_at": "2026-11-15T12:30:00+07:00", "evidence_cutoff": "2026-11-15T13:20:00+07:00", "expected_status": "Supported", "expected_value": "done"},
-        {"cq": "CQ4", "target": "t_presensi", "valid_at": "2026-11-16T17:00:00+07:00", "evidence_cutoff": "2026-11-16T15:00:00+07:00", "expected_status": "Supported", "note": "Overdue terhadap deadline awal 16:00"},
-        {"cq": "CQ4", "target": "t_presensi", "valid_at": "2026-11-16T17:00:00+07:00", "evidence_cutoff": "2026-11-16T17:00:00+07:00", "expected_status": "Contradicted", "note": "Deadline sudah diundur ke 20:00"}
+        {"cq": "CQ8", "target": "t_oauth", "valid_at": "2026-12-02T12:30:00+07:00", "evidence_cutoff": "2026-12-02T12:30:00+07:00", "expected_status": "Supported", "expected_value": "open"},
+        {"cq": "CQ8", "target": "t_oauth", "valid_at": "2026-12-02T12:30:00+07:00", "evidence_cutoff": "2026-12-02T14:20:00+07:00", "expected_status": "Supported", "expected_value": "done"},
+        {"cq": "CQ4", "target": "t_qris", "valid_at": "2026-12-03T17:00:00+07:00", "evidence_cutoff": "2026-12-03T15:00:00+07:00", "expected_status": "Supported", "note": "Overdue terhadap deadline awal 16:00"},
+        {"cq": "CQ4", "target": "t_qris", "valid_at": "2026-12-03T17:00:00+07:00", "evidence_cutoff": "2026-12-03T17:00:00+07:00", "expected_status": "Contradicted", "note": "Deadline sudah diundur ke 21:00"}
       ]
     },
     {
-      "id": "chat_02_konflik_pj_dan_siklus",
-      "file": "chat_02_konflik_pj_dan_siklus.txt",
-      "owner": "Rina",
+      "id": "chat_02_en",
+      "file": "chat_02_en.txt",
+      "owner": "Marcus",
       "aliases": {},
       "focus": [
-        "Siklus DEPENDS_ON (Dataset Uji <-> Skrip Pengujian)",
-        "Konflik PRIMARY_OWNER (Doni vs Eko pada Dataset Uji)",
-        "Handover PRIMARY_OWNER tepat pada 12:00 (Rina -> Doni pada Skrip Pengujian)",
-        "Tugas tanpa status & deadline (Laporan Akhir -> Undetermined)"
+        "Full English academic research coordination + token 'You' -> Marcus",
+        "Siklus DEPENDS_ON (Baseline Eval <-> Corpus Cleaning)",
+        "Konflik PRIMARY_OWNER (Liam vs Elena pada Baseline Eval)",
+        "Handover PRIMARY_OWNER tepat pada 14:00 (Marcus -> Liam pada Corpus Cleaning)",
+        "Tugas tanpa status & deadline (Paper Draft -> Undetermined)"
       ],
       "entities": [
-        {"id": "p_rina", "label": "Rina", "kind": "Person"},
-        {"id": "p_doni", "label": "Doni", "kind": "Person"},
-        {"id": "p_eko", "label": "Eko", "kind": "Person"},
-        {"id": "g_eval", "label": "Proyek Evaluasi Model", "kind": "Project"},
-        {"id": "t_dataset", "label": "Dataset Uji", "kind": "Task"},
-        {"id": "t_skrip", "label": "Skrip Pengujian", "kind": "Task"},
-        {"id": "t_laporan", "label": "Laporan Akhir", "kind": "Task"}
+        {"id": "p_marcus", "label": "Marcus", "kind": "Person"},
+        {"id": "p_elena", "label": "Elena", "kind": "Person"},
+        {"id": "p_liam", "label": "Liam", "kind": "Person"},
+        {"id": "g_nlp", "label": "Proyek NLP Benchmark", "kind": "Project"},
+        {"id": "t_corpus", "label": "Corpus Cleaning", "kind": "Task"},
+        {"id": "t_eval", "label": "Baseline Eval", "kind": "Task"},
+        {"id": "t_paper", "label": "Paper Draft", "kind": "Task"}
       ],
       "assertions": [
-        {"id": "F1", "predicate": "PART_OF", "subject": "t_dataset", "object_value": "g_eval", "valid_from": "2026-11-18T09:07:00+07:00", "message_id": "m3"},
-        {"id": "F2", "predicate": "ASSIGNED_TO", "subject": "t_dataset", "object_value": "p_doni", "valid_from": "2026-11-18T09:07:00+07:00", "message_id": "m3"},
-        {"id": "F3", "predicate": "PRIMARY_OWNER", "subject": "t_dataset", "object_value": "p_doni", "valid_from": "2026-11-18T09:07:00+07:00", "message_id": "m3"},
-        {"id": "F4", "predicate": "ASSIGNED_TO", "subject": "t_dataset", "object_value": "p_eko", "valid_from": "2026-11-18T09:08:30+07:00", "message_id": "m4"},
-        {"id": "F5", "predicate": "PART_OF", "subject": "t_skrip", "object_value": "g_eval", "valid_from": "2026-11-18T09:10:00+07:00", "message_id": "m5"},
-        {"id": "F6", "predicate": "PART_OF", "subject": "t_laporan", "object_value": "g_eval", "valid_from": "2026-11-18T09:10:00+07:00", "message_id": "m5"},
-        {"id": "F7", "predicate": "ASSIGNED_TO", "subject": "t_skrip", "object_value": "p_rina", "valid_from": "2026-11-18T09:12:00+07:00", "message_id": "m6"},
-        {"id": "F8", "predicate": "PRIMARY_OWNER", "subject": "t_skrip", "object_value": "p_rina", "valid_from": "2026-11-18T09:12:00+07:00", "valid_to": "2026-11-18T12:00:00+07:00", "message_id": "m6"},
-        {"id": "F9", "predicate": "ASSIGNED_TO", "subject": "t_skrip", "object_value": "p_doni", "valid_from": "2026-11-18T09:14:00+07:00", "message_id": "m7"},
-        {"id": "F10", "predicate": "DEPENDS_ON", "subject": "t_skrip", "object_value": "t_dataset", "valid_from": "2026-11-18T09:16:00+07:00", "message_id": "m8"},
-        {"id": "F11", "predicate": "DEPENDS_ON", "subject": "t_dataset", "object_value": "t_skrip", "valid_from": "2026-11-18T09:18:00+07:00", "message_id": "m10"},
-        {"id": "F12", "predicate": "ASSIGNED_TO", "subject": "t_laporan", "object_value": "p_eko", "valid_from": "2026-11-18T09:20:00+07:00", "message_id": "m11"},
-        {"id": "F13", "predicate": "HAS_STATUS", "subject": "t_dataset", "object_value": "open", "valid_from": "2026-11-18T11:00:00+07:00", "message_id": "m12"},
-        {"id": "F14", "predicate": "HAS_STATUS", "subject": "t_skrip", "object_value": "open", "valid_from": "2026-11-18T11:00:00+07:00", "message_id": "m12"},
-        {"id": "F15", "predicate": "PRIMARY_OWNER", "subject": "t_dataset", "object_value": "p_eko", "valid_from": "2026-11-18T11:30:00+07:00", "message_id": "m13"},
-        {"id": "F16", "predicate": "PRIMARY_OWNER", "subject": "t_skrip", "object_value": "p_doni", "valid_from": "2026-11-18T12:00:00+07:00", "message_id": "m14"}
+        {"id": "F1", "predicate": "PART_OF", "subject": "t_corpus", "object_value": "g_nlp", "valid_from": "2026-12-05T10:04:00+07:00", "message_id": "m2", "quote": "Corpus Cleaning is part of Proyek NLP Benchmark."},
+        {"id": "F2", "predicate": "ASSIGNED_TO", "subject": "t_corpus", "object_value": "p_marcus", "valid_from": "2026-12-05T10:04:00+07:00", "message_id": "m2", "quote": "I'll work on Corpus Cleaning and be its primary owner until 14:00 today."},
+        {"id": "F3", "predicate": "PRIMARY_OWNER", "subject": "t_corpus", "object_value": "p_marcus", "valid_from": "2026-12-05T10:04:00+07:00", "valid_to": "2026-12-05T14:00:00+07:00", "message_id": "m2", "quote": "I'll work on Corpus Cleaning and be its primary owner until 14:00 today."},
+        {"id": "F4", "predicate": "ASSIGNED_TO", "subject": "t_corpus", "object_value": "p_liam", "valid_from": "2026-12-05T10:06:00+07:00", "message_id": "m3", "quote": "I'll also help with Corpus Cleaning."},
+        {"id": "F5", "predicate": "PART_OF", "subject": "t_eval", "object_value": "g_nlp", "valid_from": "2026-12-05T10:08:00+07:00", "message_id": "m4", "quote": "Baseline Eval is part of Proyek NLP Benchmark."},
+        {"id": "F6", "predicate": "ASSIGNED_TO", "subject": "t_eval", "object_value": "p_liam", "valid_from": "2026-12-05T10:08:00+07:00", "message_id": "m4", "quote": "I'm taking Baseline Eval as primary owner."},
+        {"id": "F7", "predicate": "PRIMARY_OWNER", "subject": "t_eval", "object_value": "p_liam", "valid_from": "2026-12-05T10:08:00+07:00", "message_id": "m4", "quote": "I'm taking Baseline Eval as primary owner."},
+        {"id": "F8", "predicate": "ASSIGNED_TO", "subject": "t_eval", "object_value": "p_elena", "valid_from": "2026-12-05T10:10:00+07:00", "message_id": "m5", "quote": "I'll join Baseline Eval too so we can run the scripts faster."},
+        {"id": "F9", "predicate": "PART_OF", "subject": "t_paper", "object_value": "g_nlp", "valid_from": "2026-12-05T10:12:00+07:00", "message_id": "m6", "quote": "Paper Draft belongs to Proyek NLP Benchmark"},
+        {"id": "F10", "predicate": "ASSIGNED_TO", "subject": "t_paper", "object_value": "p_elena", "valid_from": "2026-12-05T10:12:00+07:00", "message_id": "m6", "quote": "and Elena is assigned to Paper Draft."},
+        {"id": "F11", "predicate": "DEPENDS_ON", "subject": "t_eval", "object_value": "t_corpus", "valid_from": "2026-12-05T10:14:00+07:00", "message_id": "m7", "quote": "Baseline Eval depends on Corpus Cleaning finishing first."},
+        {"id": "F12", "predicate": "DEPENDS_ON", "subject": "t_corpus", "object_value": "t_eval", "valid_from": "2026-12-05T10:15:00+07:00", "message_id": "m8", "quote": "Corpus Cleaning also depends on Baseline Eval's schema format before we finalize it!"},
+        {"id": "F13", "predicate": "HAS_STATUS", "subject": "t_corpus", "object_value": "open", "valid_from": "2026-12-05T11:30:00+07:00", "message_id": "m10", "quote": "Corpus Cleaning and Baseline Eval are both still open."},
+        {"id": "F14", "predicate": "HAS_STATUS", "subject": "t_eval", "object_value": "open", "valid_from": "2026-12-05T11:30:00+07:00", "message_id": "m10", "quote": "Corpus Cleaning and Baseline Eval are both still open."},
+        {"id": "F15", "predicate": "PRIMARY_OWNER", "subject": "t_eval", "object_value": "p_elena", "valid_from": "2026-12-05T12:15:00+07:00", "message_id": "m11", "quote": "I'm taking over as primary owner of Baseline Eval right now"},
+        {"id": "F16", "predicate": "PRIMARY_OWNER", "subject": "t_corpus", "object_value": "p_liam", "valid_from": "2026-12-05T14:00:00+07:00", "message_id": "m12", "quote": "I'm taking over as primary owner of Corpus Cleaning starting at 14:00."}
       ],
       "revisions": [
-        {"id": "REV1", "target_id": "F8", "effective_at": "2026-11-18T12:00:00+07:00", "replacement_id": "F16", "recorded_at": "2026-11-18T12:00:00+07:00"}
+        {"id": "REV1", "target_id": "F3", "effective_at": "2026-12-05T14:00:00+07:00", "replacement_id": "F16", "recorded_at": "2026-12-05T14:00:00+07:00"}
       ],
       "expected_conflicts": [
-        {"type": "OwnerConflict", "task": "t_dataset", "owners": ["p_doni", "p_eko"]},
-        {"type": "depends_on_cycle", "edges": ["t_skrip -> t_dataset", "t_dataset -> t_skrip"]}
+        {"type": "OwnerConflict", "task": "t_eval", "owners": ["p_liam", "p_elena"]},
+        {"type": "depends_on_cycle", "edges": ["t_eval -> t_corpus", "t_corpus -> t_eval"]}
       ],
       "competency_questions": [
-        {"cq": "CQ5", "target": "t_skrip", "valid_at": "2026-11-18T11:15:00+07:00", "expected_status": "Conflict", "note": "Siklus DEPENDS_ON"},
-        {"cq": "CQ7", "target": "t_dataset", "valid_at": "2026-11-18T12:00:00+07:00", "expected_status": "Conflict", "note": "R4: Doni dan Eko sama-sama PJ utama"},
-        {"cq": "CQ7", "target": "t_skrip", "valid_at": "2026-11-18T12:00:00+07:00", "expected_status": "Contradicted", "note": "Handover tepat 12:00 ke Doni, tidak konflik"},
-        {"cq": "CQ8", "target": "t_laporan", "valid_at": "2026-11-18T12:00:00+07:00", "expected_status": "Undetermined", "note": "Status belum pernah dilaporkan"}
+        {"cq": "CQ5", "target": "t_eval", "valid_at": "2026-12-05T11:45:00+07:00", "expected_status": "Conflict", "note": "Siklus DEPENDS_ON"},
+        {"cq": "CQ7", "target": "t_eval", "valid_at": "2026-12-05T14:00:00+07:00", "expected_status": "Conflict", "note": "R4: Liam dan Elena sama-sama primary owner"},
+        {"cq": "CQ7", "target": "t_corpus", "valid_at": "2026-12-05T14:00:00+07:00", "expected_status": "Contradicted", "note": "Handover tepat 14:00 ke Liam, tidak konflik"},
+        {"cq": "CQ8", "target": "t_paper", "valid_at": "2026-12-05T14:00:00+07:00", "expected_status": "Undetermined", "note": "Status Paper Draft belum pernah dilaporkan"}
       ]
     },
     {
-      "id": "chat_03_multi_proyek_dan_alias",
-      "file": "chat_03_multi_proyek_dan_alias.txt",
-      "owner": "Putra",
-      "aliases": {"dim": "Dimas"},
+      "id": "chat_03_jaksel",
+      "file": "chat_03_jaksel.txt",
+      "owner": "Nando",
+      "aliases": {"kei": "Keisha"},
       "focus": [
-        "Token 'Anda' dipetakan ke pemilik akun (Putra)",
-        "Alias kontak ('dim' -> 'Dimas')",
-        "Satu orang memimpin dua tugas lintas proyek berbeda (Putra: Landing Page & Panduan Endpoint)",
-        "Tugas selesai sebelum deadline (Landing Page done 15:30 < deadline 17:00 -> Contradicted overdue)"
+        "Gaya bahasa Jaksel code-switching + token 'Anda' -> Nando + alias 'kei' -> 'Keisha'",
+        "Satu orang memimpin 2 tugas lintas proyek berbeda (Nando: Microsite Tiket & Proposal Mitra)",
+        "Tugas selesai sebelum deadline (Microsite Tiket done 15:20 < deadline 17:00 -> Contradicted overdue)"
       ],
       "entities": [
-        {"id": "p_putra", "label": "Putra", "kind": "Person"},
-        {"id": "p_sari", "label": "Sari", "kind": "Person"},
-        {"id": "p_dimas", "label": "Dimas", "kind": "Person"},
-        {"id": "g_web", "label": "Proyek Website HMTC", "kind": "Project"},
-        {"id": "g_api", "label": "Proyek Dokumentasi API", "kind": "Project"},
-        {"id": "t_landing", "label": "Landing Page", "kind": "Task"},
-        {"id": "t_event", "label": "Kalender Event", "kind": "Task"},
-        {"id": "t_panduan", "label": "Panduan Endpoint", "kind": "Task"}
+        {"id": "p_nando", "label": "Nando", "kind": "Person"},
+        {"id": "p_keisha", "label": "Keisha", "kind": "Person"},
+        {"id": "p_dito", "label": "Dito", "kind": "Person"},
+        {"id": "g_fest", "label": "Proyek Campus Fest", "kind": "Project"},
+        {"id": "g_sponsor", "label": "Proyek Sponsor Deck", "kind": "Project"},
+        {"id": "t_microsite", "label": "Microsite Tiket", "kind": "Task"},
+        {"id": "t_rundown", "label": "Stage Rundown", "kind": "Task"},
+        {"id": "t_proposal", "label": "Proposal Mitra", "kind": "Task"}
       ],
       "assertions": [
-        {"id": "F1", "predicate": "PART_OF", "subject": "t_landing", "object_value": "g_web", "valid_from": "2026-11-20T10:05:00+07:00", "message_id": "m3"},
-        {"id": "F2", "predicate": "ASSIGNED_TO", "subject": "t_landing", "object_value": "p_putra", "valid_from": "2026-11-20T10:05:00+07:00", "message_id": "m3"},
-        {"id": "F3", "predicate": "PRIMARY_OWNER", "subject": "t_landing", "object_value": "p_putra", "valid_from": "2026-11-20T10:05:00+07:00", "message_id": "m3"},
-        {"id": "F4", "predicate": "PART_OF", "subject": "t_event", "object_value": "g_web", "valid_from": "2026-11-20T10:07:00+07:00", "message_id": "m4"},
-        {"id": "F5", "predicate": "ASSIGNED_TO", "subject": "t_event", "object_value": "p_sari", "valid_from": "2026-11-20T10:07:00+07:00", "message_id": "m4"},
-        {"id": "F6", "predicate": "PRIMARY_OWNER", "subject": "t_event", "object_value": "p_sari", "valid_from": "2026-11-20T10:07:00+07:00", "message_id": "m4"},
-        {"id": "F7", "predicate": "PART_OF", "subject": "t_panduan", "object_value": "g_api", "valid_from": "2026-11-20T10:10:00+07:00", "message_id": "m5"},
-        {"id": "F8", "predicate": "ASSIGNED_TO", "subject": "t_panduan", "object_value": "p_putra", "valid_from": "2026-11-20T10:10:00+07:00", "message_id": "m5"},
-        {"id": "F9", "predicate": "PRIMARY_OWNER", "subject": "t_panduan", "object_value": "p_putra", "valid_from": "2026-11-20T10:10:00+07:00", "message_id": "m5"},
-        {"id": "F10", "predicate": "ASSIGNED_TO", "subject": "t_panduan", "object_value": "p_dimas", "valid_from": "2026-11-20T10:13:00+07:00", "message_id": "m8"},
-        {"id": "F11", "predicate": "DUE_AT", "subject": "t_landing", "object_value": "2026-11-20T17:00:00+07:00", "valid_from": "2026-11-20T10:15:00+07:00", "message_id": "m9"},
-        {"id": "F12", "predicate": "DUE_AT", "subject": "t_panduan", "object_value": "2026-11-21T12:00:00+07:00", "valid_from": "2026-11-20T10:16:00+07:00", "message_id": "m10"},
-        {"id": "F13", "predicate": "HAS_STATUS", "subject": "t_landing", "object_value": "done", "valid_from": "2026-11-20T15:30:00+07:00", "message_id": "m11"},
-        {"id": "F14", "predicate": "HAS_STATUS", "subject": "t_panduan", "object_value": "open", "valid_from": "2026-11-20T16:00:00+07:00", "message_id": "m12"}
+        {"id": "F1", "predicate": "PART_OF", "subject": "t_microsite", "object_value": "g_fest", "valid_from": "2026-12-07T11:04:00+07:00", "message_id": "m2", "quote": "untuk Microsite Tiket masuk ke Proyek Campus Fest ya."},
+        {"id": "F2", "predicate": "ASSIGNED_TO", "subject": "t_microsite", "object_value": "p_nando", "valid_from": "2026-12-07T11:04:00+07:00", "message_id": "m2", "quote": "Gue yang handle dan jadi primary owner Microsite Tiket."},
+        {"id": "F3", "predicate": "PRIMARY_OWNER", "subject": "t_microsite", "object_value": "p_nando", "valid_from": "2026-12-07T11:04:00+07:00", "message_id": "m2", "quote": "Gue yang handle dan jadi primary owner Microsite Tiket."},
+        {"id": "F4", "predicate": "PART_OF", "subject": "t_rundown", "object_value": "g_fest", "valid_from": "2026-12-07T11:06:00+07:00", "message_id": "m3", "quote": "literally gue pegang Stage Rundown (bagian dari Proyek Campus Fest)"},
+        {"id": "F5", "predicate": "ASSIGNED_TO", "subject": "t_rundown", "object_value": "p_keisha", "valid_from": "2026-12-07T11:06:00+07:00", "message_id": "m3", "quote": "literally gue pegang Stage Rundown (bagian dari Proyek Campus Fest) dan gue PJ utamanya ya."},
+        {"id": "F6", "predicate": "PRIMARY_OWNER", "subject": "t_rundown", "object_value": "p_keisha", "valid_from": "2026-12-07T11:06:00+07:00", "message_id": "m3", "quote": "literally gue pegang Stage Rundown (bagian dari Proyek Campus Fest) dan gue PJ utamanya ya."},
+        {"id": "F7", "predicate": "PART_OF", "subject": "t_proposal", "object_value": "g_sponsor", "valid_from": "2026-12-07T11:08:00+07:00", "message_id": "m4", "quote": "untuk Proposal Mitra masuk Proyek Sponsor Deck"},
+        {"id": "F8", "predicate": "ASSIGNED_TO", "subject": "t_proposal", "object_value": "p_nando", "valid_from": "2026-12-07T11:08:00+07:00", "message_id": "m4", "quote": "gue juga yang pegang dan jadi PJ utamanya ya"},
+        {"id": "F9", "predicate": "PRIMARY_OWNER", "subject": "t_proposal", "object_value": "p_nando", "valid_from": "2026-12-07T11:08:00+07:00", "message_id": "m4", "quote": "gue juga yang pegang dan jadi PJ utamanya ya"},
+        {"id": "F10", "predicate": "ASSIGNED_TO", "subject": "t_proposal", "object_value": "p_dito", "valid_from": "2026-12-07T11:10:00+07:00", "message_id": "m5", "quote": "eh gue ikut bantu Proposal Mitra ya"},
+        {"id": "F11", "predicate": "DUE_AT", "subject": "t_microsite", "object_value": "2026-12-07T17:00:00+07:00", "valid_from": "2026-12-07T11:15:00+07:00", "message_id": "m7", "quote": "deadline Microsite Tiket kita lock hari ini 7 December 2026 jam 17.00 WIB ASAP ya."},
+        {"id": "F12", "predicate": "DUE_AT", "subject": "t_proposal", "object_value": "2026-12-08T12:00:00+07:00", "valid_from": "2026-12-07T11:17:00+07:00", "message_id": "m8", "quote": "kalau deadline Proposal Mitra tanggal 8 December 2026 jam 12.00 WIB."},
+        {"id": "F13", "predicate": "HAS_STATUS", "subject": "t_microsite", "object_value": "done", "valid_from": "2026-12-07T15:20:00+07:00", "message_id": "m9", "quote": "Microsite Tiket udah done ya, barusan deploy!"},
+        {"id": "F14", "predicate": "HAS_STATUS", "subject": "t_proposal", "object_value": "open", "valid_from": "2026-12-07T16:00:00+07:00", "message_id": "m10", "quote": "update Proposal Mitra masih open ya"}
       ],
       "revisions": [],
       "expected_conflicts": [],
       "competency_questions": [
-        {"cq": "CQ1", "target": "g_web", "valid_at": "2026-11-20T16:00:00+07:00", "expected_status": "Supported", "expected_tasks": ["t_landing", "t_event"]},
-        {"cq": "CQ4", "target": "t_landing", "valid_at": "2026-11-20T18:00:00+07:00", "expected_status": "Contradicted", "note": "Sudah done jam 15:30"},
-        {"cq": "CQ6", "target": "t_panduan", "valid_at": "2026-11-21T13:00:00+07:00", "expected_status": "Supported", "expected_contact": "p_putra"},
-        {"cq": "CQ7", "target": null, "valid_at": "2026-11-20T16:00:00+07:00", "expected_status": "Contradicted", "note": "Putra memimpin 2 tugas berbeda, tidak ada konflik"}
+        {"cq": "CQ1", "target": "g_fest", "valid_at": "2026-12-07T16:00:00+07:00", "expected_status": "Supported", "expected_tasks": ["t_microsite", "t_rundown"]},
+        {"cq": "CQ4", "target": "t_microsite", "valid_at": "2026-12-07T18:00:00+07:00", "expected_status": "Contradicted", "note": "Sudah done jam 15:20"},
+        {"cq": "CQ6", "target": "t_proposal", "valid_at": "2026-12-08T13:00:00+07:00", "expected_status": "Supported", "expected_contact": "p_nando"},
+        {"cq": "CQ7", "target": null, "valid_at": "2026-12-07T16:00:00+07:00", "expected_status": "Contradicted", "note": "Nando memimpin 2 tugas berbeda, tidak ada konflik"}
       ]
     },
     {
-      "id": "chat_04_suroboyoan_panjang",
-      "file": "chat_04_suroboyoan_panjang.txt",
+      "id": "chat_04_surabaya",
+      "file": "chat_04_surabaya.txt",
       "owner": "Galih",
       "aliases": {},
       "focus": [
@@ -211,6 +211,50 @@
         {"cq": "CQ4", "target": "t_api", "valid_at": "2026-11-24T13:00:00+07:00", "evidence_cutoff": "2026-11-24T13:00:00+07:00", "expected_status": "Contradicted", "note": "Deadline sudah diundur ke 18:00"},
         {"cq": "CQ5", "target": "t_kasir", "valid_at": "2026-11-24T12:00:00+07:00", "expected_status": "Supported", "note": "Blocked oleh API Antrean yang masih open"},
         {"cq": "CQ8", "target": "t_uji", "valid_at": "2026-11-24T12:00:00+07:00", "expected_status": "Undetermined", "note": "Status Uji Beban belum pernah dilaporkan"}
+      ]
+    },
+    {
+      "id": "chat_05_id_jawa",
+      "file": "chat_05_id_jawa.txt",
+      "owner": "Fajar",
+      "aliases": {},
+      "focus": [
+        "Campuran Indonesia-Jawa + istilah Inggris ('depends on')",
+        "Blocked task (Sistem Registrasi terblokir oleh Sewa Tenda yang open)",
+        "Overdue + Escalation Contact (CQ6 pada Sewa Tenda -> Fajar)",
+        "Konflik PRIMARY_OWNER tanpa handover (Tari vs Bima pada Sistem Registrasi)"
+      ],
+      "entities": [
+        {"id": "p_fajar", "label": "Fajar", "kind": "Person"},
+        {"id": "p_bima", "label": "Bima", "kind": "Person"},
+        {"id": "p_tari", "label": "Tari", "kind": "Person"},
+        {"id": "g_wisuda", "label": "Proyek Wisuda ITS", "kind": "Project"},
+        {"id": "t_tenda", "label": "Sewa Tenda", "kind": "Task"},
+        {"id": "t_regis", "label": "Sistem Registrasi", "kind": "Task"}
+      ],
+      "assertions": [
+        {"id": "F1", "predicate": "PART_OF", "subject": "t_tenda", "object_value": "g_wisuda", "valid_from": "2026-12-10T08:04:00+07:00", "message_id": "m2", "quote": "tugas Sewa Tenda masuk Proyek Wisuda ITS ya."},
+        {"id": "F2", "predicate": "ASSIGNED_TO", "subject": "t_tenda", "object_value": "p_fajar", "valid_from": "2026-12-10T08:04:00+07:00", "message_id": "m2", "quote": "Aku yang kerjain dan jadi PJ utama Sewa Tenda."},
+        {"id": "F3", "predicate": "PRIMARY_OWNER", "subject": "t_tenda", "object_value": "p_fajar", "valid_from": "2026-12-10T08:04:00+07:00", "message_id": "m2", "quote": "Aku yang kerjain dan jadi PJ utama Sewa Tenda."},
+        {"id": "F4", "predicate": "ASSIGNED_TO", "subject": "t_tenda", "object_value": "p_tari", "valid_from": "2026-12-10T08:06:00+07:00", "message_id": "m3", "quote": "aku ikut bantu Sewa Tenda ya"},
+        {"id": "F5", "predicate": "PART_OF", "subject": "t_regis", "object_value": "g_wisuda", "valid_from": "2026-12-10T08:06:00+07:00", "message_id": "m3", "quote": "aku juga pegang Sistem Registrasi (bagian dari Proyek Wisuda ITS) sebagai PJ utama."},
+        {"id": "F6", "predicate": "ASSIGNED_TO", "subject": "t_regis", "object_value": "p_tari", "valid_from": "2026-12-10T08:06:00+07:00", "message_id": "m3", "quote": "aku juga pegang Sistem Registrasi (bagian dari Proyek Wisuda ITS) sebagai PJ utama."},
+        {"id": "F7", "predicate": "PRIMARY_OWNER", "subject": "t_regis", "object_value": "p_tari", "valid_from": "2026-12-10T08:06:00+07:00", "message_id": "m3", "quote": "aku juga pegang Sistem Registrasi (bagian dari Proyek Wisuda ITS) sebagai PJ utama."},
+        {"id": "F8", "predicate": "ASSIGNED_TO", "subject": "t_regis", "object_value": "p_bima", "valid_from": "2026-12-10T08:08:00+07:00", "message_id": "m4", "quote": "aku bantu Sistem Registrasi juga deh tar."},
+        {"id": "F9", "predicate": "DEPENDS_ON", "subject": "t_regis", "object_value": "t_tenda", "valid_from": "2026-12-10T08:10:00+07:00", "message_id": "m5", "quote": "Sistem Registrasi depends on Sewa Tenda"},
+        {"id": "F10", "predicate": "DUE_AT", "subject": "t_tenda", "object_value": "2026-12-11T10:00:00+07:00", "valid_from": "2026-12-10T08:12:00+07:00", "message_id": "m6", "quote": "deadline Sewa Tenda tanggal 11 December 2026 jam 10.00 WIB ya rek."},
+        {"id": "F11", "predicate": "HAS_STATUS", "subject": "t_tenda", "object_value": "open", "valid_from": "2026-12-10T14:00:00+07:00", "message_id": "m8", "quote": "update Sewa Tenda masih open ya"},
+        {"id": "F12", "predicate": "PRIMARY_OWNER", "subject": "t_regis", "object_value": "p_bima", "valid_from": "2026-12-11T09:32:00+07:00", "message_id": "m10", "quote": "aku sekarang ambil alih jadi PJ utama Sistem Registrasi kok tar."},
+        {"id": "F13", "predicate": "HAS_STATUS", "subject": "t_regis", "object_value": "open", "valid_from": "2026-12-11T11:00:00+07:00", "message_id": "m11", "quote": "update Sistem Registrasi masih open ya"}
+      ],
+      "revisions": [],
+      "expected_conflicts": [
+        {"type": "OwnerConflict", "task": "t_regis", "owners": ["p_tari", "p_bima"]}
+      ],
+      "competency_questions": [
+        {"cq": "CQ5", "target": "t_regis", "valid_at": "2026-12-11T11:30:00+07:00", "expected_status": "Supported", "note": "Sistem Registrasi terblokir oleh Sewa Tenda yang masih open"},
+        {"cq": "CQ6", "target": "t_tenda", "valid_at": "2026-12-11T11:30:00+07:00", "expected_status": "Supported", "expected_contact": "p_fajar"},
+        {"cq": "CQ7", "target": "t_regis", "valid_at": "2026-12-11T11:30:00+07:00", "expected_status": "Conflict", "note": "R4: Tari dan Bima sama-sama PJ utama Sistem Registrasi"}
       ]
     }
   ]

@@ -25,7 +25,7 @@ from app.kbs import Assertion, EntityRecord, EvidenceGroup, EvidenceItem, evalua
 from app.kbs import store as kbs_store
 from app.kbs.extract import apply_extraction_to_store, extract_kbs_candidates
 from app.kbs.models import CQId, EntityKind, Predicate, ReviewStatus
-from app.kbs.neo4j_bridge import snapshot_from_neo4j
+from app.kbs.neo4j_bridge import resolve_snapshot, snapshot_from_neo4j
 from app.kbs.seed import seed_coordination_demo
 from app.kg import draft as D
 from app.kg import versions as V
@@ -712,8 +712,10 @@ def _routes(app: FastAPI) -> None:
         await _kg(request, kg_id)
         data_dir = request.app.state.settings.data_dir
         st = kbs_store.load_kbs(data_dir, kg_id)
-        neo_snap = await snapshot_from_neo4j(_d(request), kg_id, version)
-        draft_snap = neo_snap if (neo_snap.assertions or neo_snap.entities) else st.draft
+        try:
+            draft_snap = await resolve_snapshot(_d(request), data_dir, kg_id, version)
+        except KeyError:
+            draft_snap = st.draft
         return {
             'draft': draft_snap.model_dump(mode='json'),
             'versions': [
@@ -770,6 +772,10 @@ def _routes(app: FastAPI) -> None:
             reviewed_at=datetime.now() if body.review_status != 'pending' and body.reviewer else None,
             reason=body.reason,
         )
+        if st.draft.entities:
+            err = kbs_models.validate_assertion_types(assertion, st.draft.entities)
+            if err:
+                raise HTTPException(422, err)
         updated = kbs_store.add_assertion(data_dir, kg_id, assertion)
         return updated.draft.model_dump(mode='json')
 
@@ -844,14 +850,10 @@ def _routes(app: FastAPI) -> None:
     async def kbs_reason(request: Request, kg_id: str, body: KbsReasonIn):
         await _kg(request, kg_id)
         data_dir = request.app.state.settings.data_dir
-        neo_snap = await snapshot_from_neo4j(_d(request), kg_id, body.version)
-        if neo_snap.assertions:
-            snap = neo_snap
-        else:
-            try:
-                snap = kbs_store.get_snapshot(data_dir, kg_id, body.version)
-            except KeyError as e:
-                raise HTTPException(404, str(e)) from e
+        try:
+            snap = await resolve_snapshot(_d(request), data_dir, kg_id, body.version)
+        except KeyError as e:
+            raise HTTPException(404, str(e)) from e
         res = evaluate_cq(
             snap,
             body.cq,

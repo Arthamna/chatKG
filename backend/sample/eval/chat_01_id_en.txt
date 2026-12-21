@@ -1,0 +1,48 @@
+[01/12/26, 09.00.00] Pesan dan panggilan terenkripsi secara end-to-end. Tidak seorang pun di luar chat ini, termasuk WhatsApp, yang dapat membaca atau mendengarkannya.
+[01/12/26, 09.00.20] You: p
+[01/12/26, 09.00.35] You: p guys, bangun udah jam 9 nih, daily standup bentar di grup
+[01/12/26, 09.00.50] raf: <stiker tidak disertakan>
+[01/12/26, 09.01.02] raf: sabar baru bikin kopi wkwk, why so early sih
+[01/12/26, 09.01.15] You: morning team, untuk Proyek Mobile Banking kita split 3 tasks ya: OAuth Login, Transfer QRIS, sama Push Notification.
+[01/12/26, 09.01.50] Maya: morning! sorry baru nyampe kantor, jalanan macet banget parah
+[01/12/26, 09.02.30] raf: pagi! oke OAuth Login masuk ke Proyek Mobile Banking ya. I'll handle OAuth Login and act as the primary owner.
+[01/12/26, 09.03.10] You: nice raf, thank you! btw repo backend udah gua push branch `dev` ya
+[01/12/26, 09.03.40] Maya: aku ikut bantu OAuth Login juga ya raf biar cepet kelar.
+[01/12/26, 09.04.15] raf: mantap may, nanti kita pair coding abis dzuhur ya
+[01/12/26, 09.05.00] You: sip, kalau Transfer QRIS (bagian dari Proyek Mobile Banking) aku yang pegang dan jadi penanggung jawab utamanya.
+[01/12/26, 09.05.40] raf: <stiker tidak disertakan>
+[01/12/26, 09.06.20] Maya: noted! btw Transfer QRIS baru bisa jalan setelah OAuth Login selesai kan?
+[01/12/26, 09.07.00] You: bener, Transfer QRIS depends on OAuth Login selesai dulu.
+[01/12/26, 09.07.40] Maya: oke makes sense, token session-nya dipake buat sign payload QRIS soalnya
+[01/12/26, 09.08.10] Maya: oke aku ambil Push Notification ya, masuk Proyek Mobile Banking juga dan aku PJ utamanya.
+[01/12/26, 09.09.30] Maya: dan Push Notification baru bisa dites setelah Transfer QRIS selesai ya.
+[01/12/26, 09.10.00] raf: <stiker tidak disertakan>
+[01/12/26, 09.10.45] You: btw yang bagian Firebase config jangan lupa masukin `.env` local masing-masing ya
+[01/12/26, 09.11.20] Maya: siap, kemarin udah gua test notif lokal aman sih
+[01/12/26, 09.12.00] raf: let's lock the deadline for OAuth Login on 2 December 2026 at 12.00 WIB.
+[01/12/26, 09.12.40] Maya: oke deal, siang besok ya
+[01/12/26, 09.13.30] You: deadline Transfer QRIS kita set 3 December 2026 jam 16.00 WIB ya.
+[01/12/26, 09.14.10] raf: aman, cukup banget harusnya
+[01/12/26, 09.15.00] Maya: <gambar tidak disertakan>
+[01/12/26, 09.15.15] Maya: eh salah kirim meme wkwk
+[01/12/26, 09.15.30] Maya: Pesan ini dihapus
+[01/12/26, 09.16.00] You: wkwk ada-ada aja, udah yok mulai kerja
+[02/12/26, 10.15.00] You: p
+[02/12/26, 10.20.00] You: gimana progress pagi ini guys? aman kah?
+[02/12/26, 10.30.00] raf: quick update: OAuth Login masih open ya, lagi fix token refresh.
+[02/12/26, 10.35.00] Maya: semangat raf, kabarin kalau butuh second pair of eyes
+[02/12/26, 14.10.00] You: raf, OAuth Login gimana? udah lewat jam 12 nih
+[02/12/26, 14.15.00] raf: eh sorry baru kabarin, actually OAuth Login udah done sejak jam 11.30 tadi, kelupaan update di grup.
+[02/12/26, 14.16.30] You: oh syukurlah, kirain masih nyangkut di refresh token wkwk
+[02/12/26, 14.17.00] raf: <stiker tidak disertakan>
+[03/12/26, 13.30.00] Maya: halo halo, Transfer QRIS udah bisa diintegrasi belum?
+[03/12/26, 13.45.00] You: info Transfer QRIS masih open ya, lagi testing sandbox bank.
+[03/12/26, 13.50.00] Maya: oke kabarin ya kalau sandbox-nya udah stable
+[03/12/26, 15.00.00] raf: [Diteruskan] Info promo kopi kenangan hari ini buy 1 get 1 guys!
+[03/12/26, 15.02.00] Maya: wkwk fokus dulu raf, ini bentar lagi jam 4 sore lho
+[03/12/26, 15.05.00] You: guys, kayaknya butuh waktu tambahan buat edge case QRIS, kita push deadline Transfer QRIS ke 3 December 2026 jam 21.00 WIB gimana?
+[03/12/26, 15.08.00] Maya: aman, sepakat deadline Transfer QRIS diundur jadi 3 December 2026 jam 21.00 WIB.
+[03/12/26, 15.09.00] raf: agreed, gas aja malem ini
+[03/12/26, 15.10.00] Maya: btw abis ini ada yang mau lunch bareng ga?
+[03/12/26, 15.10.30] You: jam 3 sore baru lunch may? wkwk
+[03/12/26, 15.11.00] raf: Pesan ini dihapus

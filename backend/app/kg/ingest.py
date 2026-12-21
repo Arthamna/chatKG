@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import logging
 import re
+import re
 import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from graphiti_core import Graphiti
@@ -29,6 +30,35 @@ _PREDICATE_ALIASES = {
     'STATUS': 'HAS_STATUS',
 }
 _TASK_TO_PERSON_RELATIONS = {'ASSIGNED_TO', 'PRIMARY_OWNER'}
+
+
+_LINE_TS_RE = re.compile(r'^\[(\d{2}):(\d{2})\]\s*(.+)$')
+
+
+def _match_line_ts(ep: Episode, quote: str, fact: str) -> datetime:
+    """Resolve the exact message timestamp inside an episode by matching quote/fact against [HH:MM] lines."""
+    needle = ' '.join((quote or fact).lower().split())
+    lines = [ln for ln in ep.body.splitlines() if ln.strip()]
+    best_ts = ep.reference_time
+    best_score = -1
+    tokens = [w for w in re.findall(r'\w+', needle) if len(w) > 2]
+    for ln in lines:
+        m = _LINE_TS_RE.match(ln.strip())
+        if not m:
+            continue
+        hh, mm, body = int(m.group(1)), int(m.group(2)), m.group(3).lower()
+        score = 0
+        if needle and needle in body:
+            score += 100
+        elif tokens:
+            score += sum(1 for tok in tokens if tok in body)
+        if score > best_score:
+            best_score = score
+            cand = ep.start_local.replace(hour=hh, minute=mm, second=0, microsecond=0)
+            if cand < ep.start_local - timedelta(hours=1):
+                cand += timedelta(days=1)
+            best_ts = cand.astimezone(UTC)
+    return best_ts if best_score > 0 else ep.reference_time
 
 
 @dataclass
@@ -144,7 +174,7 @@ async def ingest_episodes(
         '- Gunakan arah relasi Task -> Person untuk ASSIGNED_TO dan PRIMARY_OWNER.\n'
         '- Gunakan DUE_AT untuk tanggal/jam deadline; target WAJIB berupa timestamp ISO 8601 (mis. "2026-11-24T12:00:00+07:00"), BUKAN nama Task. JANGAN ekstrak pesan deadline sebagai HAS_STATUS open.\n'
         '- Jika deadline diundur/diubah, ekstrak deadline awal (dengan invalid_at saat perubahan) DAN deadline baru; jangan duplikasi usulan dan persetujuan menjadi dua fakta identik.\n'
-        '- HAS_STATUS hanya bernilai "open" atau "done".\n'
+        '- HAS_STATUS hanya bernilai "open" atau "done". Ekstrak SETIAP laporan status tugas (termasuk bahasa santai/daerah seperti "sek open", "sik open", "lagi debug/ngerjain" -> "open"; "wes beres", "done", "selesai" -> "done"). Jika status berubah dari open ke done, ekstrak KEDUANYA: fakta "open" (valid_at saat dilaporkan open, invalid_at saat berubah) DAN fakta "done" (valid_at waktu selesai).\n'
         '- Abaikan basa-basi/noise.\n\n'
         + _schema_guide(ontology)
         + (f'\n\nInstruksi tambahan:\n{instructions}' if instructions else '')
@@ -273,7 +303,11 @@ async def ingest_episodes(
         if not src_uuid or not tgt_uuid:
             continue
         ep_node = ep_nodes.get(f.episode or '', default_ep)
-        attrs = {'quote': f.quote.strip()} if f.quote and f.quote.strip() else {}
+        ep_src = next((ep for ep in pending if ep.name == ep_node.name), pending[0])
+        msg_ts = _match_line_ts(ep_src, f.quote, f.fact)
+        attrs: dict[str, Any] = {'recorded_at': msg_ts.isoformat()}
+        if f.quote and f.quote.strip():
+            attrs['quote'] = f.quote.strip()
         edge = EntityEdge(
             uuid=str(uuid.uuid4()),
             group_id=group_id,
@@ -283,9 +317,9 @@ async def ingest_episodes(
             name=rel,
             fact=f.fact.strip(),
             episodes=[ep_node.uuid],
-            valid_at=f.valid_at or ep_node.valid_at,
+            valid_at=f.valid_at or msg_ts,
             invalid_at=f.invalid_at,
-            reference_time=ep_node.valid_at,
+            reference_time=msg_ts,
             attributes=attrs,
         )
         await edge.generate_embedding(embedder)

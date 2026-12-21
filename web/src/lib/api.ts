@@ -472,6 +472,7 @@ export interface KbsReasonResult {
   items: Record<string, unknown>[]
   conflicts: Record<string, unknown>[]
   missing_premises: string[]
+  warnings?: string[]
 }
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))

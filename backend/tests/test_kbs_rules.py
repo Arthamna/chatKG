@@ -245,3 +245,125 @@ def test_t20_cq8_overlapping_open_and_done_conflict():
     r = evaluate_cq(s, 'CQ8', valid_at=_dt(15), target_id='t_x')
     assert r.status == 'Conflict'
     assert len(r.conflicts) == 2
+
+
+def test_t21_reject_invalid_predicate_entity_types():
+    s = _snap(
+        _a('F1', 'PART_OF', 'p_nara', 'g_demo', _dt(9)),
+        _a('F2', 'ASSIGNED_TO', 't_x', 'g_demo', _dt(9)),
+        _a('F3', 'DEPENDS_ON', 'p_nara', 't_y', _dt(9)),
+        _a('F4', 'HAS_STATUS', 'p_nara', 'open', _dt(9)),
+    )
+    r_cq1 = evaluate_cq(s, 'CQ1', valid_at=_dt(10), target_id='g_demo')
+    assert r_cq1.status == 'Undetermined'
+    assert len(r_cq1.warnings) == 4
+    assert evaluate_cq(s, 'CQ2', valid_at=_dt(10), target_id='t_x').status == 'Undetermined'
+    assert evaluate_cq(s, 'CQ5', valid_at=_dt(10), target_id='p_nara').status == 'Undetermined'
+    assert evaluate_cq(s, 'CQ8', valid_at=_dt(10), target_id='p_nara').status == 'Undetermined'
+
+    # Valid task still produces Supported alongside a type-inconsistency warning for the invalid one.
+    s_mixed = _snap(
+        _a('F1', 'PART_OF', 't_x', 'g_demo', _dt(9)),
+        _a('F2', 'PART_OF', 'p_nara', 'g_demo', _dt(9)),
+    )
+    r_mixed = evaluate_cq(s_mixed, 'CQ1', valid_at=_dt(10), target_id='g_demo')
+    assert r_mixed.status == 'Supported'
+    assert [i['task_id'] for i in r_mixed.items] == ['t_x']
+    assert len(r_mixed.warnings) == 1
+    assert 'Nara' in r_mixed.warnings[0]
+
+
+def test_t22_non_open_status_not_overdue():
+    s = _snap(
+        _a('F1', 'DUE_AT', 't_x', _dt(13), _dt(9)),
+        _a('F2', 'HAS_STATUS', 't_x', 'in_progress', _dt(9)),
+    )
+    r = evaluate_cq(s, 'CQ4', valid_at=_dt(14), target_id='t_x')
+    assert r.status == 'Undetermined'
+    assert len(r.warnings) == 1
+    assert 'in_progress' in r.warnings[0]
+
+
+def test_t23_invalid_due_at_format_returns_undetermined_with_warning():
+    s = _snap(
+        _a('F1', 'DUE_AT', 't_x', 'bukan-tanggal', _dt(9)),
+        _a('F2', 'HAS_STATUS', 't_x', 'open', _dt(9)),
+    )
+    r = evaluate_cq(s, 'CQ4', valid_at=_dt(14), target_id='t_x')
+    assert r.status == 'Undetermined'
+    assert len(r.warnings) == 1
+    assert 'bukan-tanggal' in r.warnings[0]
+
+
+def test_t24_proof_trace_includes_assigned_to_and_revision():
+    s = _snap(
+        _a('F1', 'DUE_AT', 't_x', _dt(14), _dt(9)),
+        _a('F2', 'HAS_STATUS', 't_x', 'open', _dt(9)),
+        _a('F3', 'ASSIGNED_TO', 't_x', 'p_nara', _dt(9)),
+        _a('F4', 'PRIMARY_OWNER', 't_x', 'p_nara', _dt(9)),
+    )
+    r6 = evaluate_cq(s, 'CQ6', valid_at=_dt(15), target_id='t_x')
+    assert r6.status == 'Supported'
+    r6_step = next(st for st in r6.proof_trace if st.rule_id == 'R6')
+    assert 'F3' in r6_step.premise_ids
+    assert any(st.conclusion == 'AssignedTo(t_x, p_nara)' and 'F3' in st.premise_ids for st in r6.proof_trace)
+
+    # Revision closing F2 at 14:30 should appear as a REV step in proof_trace
+    rev = Revision(id='REV1', target_id='F2', effective_at=_dt(14, 30), replacement_id='F5', evidence_groups=_ev('selesai', _dt(15, 10)))
+    s_rev = _snap(
+        _a('F2', 'HAS_STATUS', 't_x', 'open', _dt(14), _dt(16), rec=_dt(14)),
+        _a('F5', 'HAS_STATUS', 't_x', 'done', _dt(14, 30), rec=_dt(15, 10)),
+        revisions=[rev],
+    )
+    r_rev = evaluate_cq(s_rev, 'CQ8', valid_at=_dt(14, 45), evidence_cutoff=_dt(15, 10), target_id='t_x')
+    assert r_rev.status == 'Supported'
+    assert any(st.rule_id == 'REV' and 'REV1' in st.premise_ids for st in r_rev.proof_trace)
+
+
+def test_t25_merge_snapshots_preserves_reviews_and_revisions():
+    from app.kbs.neo4j_bridge import merge_snapshots
+
+    neo = _snap(_a('F1', 'HAS_STATUS', 't_x', 'open', _dt(14), rec=_dt(14)))
+    kbs_override = _a('F1', 'HAS_STATUS', 't_x', 'open', _dt(14), rec=_dt(14)).model_copy(update={'review_status': 'rejected'})
+    rev = Revision(id='REV1', target_id='F1', effective_at=_dt(15), evidence_groups=_ev('rev', _dt(15)))
+    kbs = GraphSnapshot(version='draft', entities={}, assertions=[kbs_override], revisions=[rev])
+    merged = merge_snapshots(neo, kbs)
+    assert merged.assertions[0].review_status == 'rejected'
+    assert len(merged.revisions) == 1
+    assert evaluate_cq(merged, 'CQ8', valid_at=_dt(14, 30), target_id='t_x').status == 'Undetermined'
+
+
+async def test_t26_neo4j_bridge_uses_episode_time_for_evidence_cutoff():
+    from unittest.mock import AsyncMock, patch
+    from app.kbs.neo4j_bridge import snapshot_from_neo4j
+
+    fake_kg = type('KG', (), {'latest': 1})()
+    node_rows = [
+        {'uuid': 't_x', 'name': 'Tugas X', 'kind': 'Task'},
+        {'uuid': 's_open', 'name': 'open', 'kind': 'Task'},
+    ]
+    # Note: s_open is only used via tgt_name for HAS_STATUS; entity kind of tgt is not checked for HAS_STATUS.
+    ep_rows = [{'uuid': 'ep1', 'valid_at': _dt(14).isoformat()}]
+    edge_rows = [
+        {
+            'uuid': 'edge-1',
+            'rel': 'HAS_STATUS',
+            'src': 't_x',
+            'tgt': 's_open',
+            'tgt_name': 'open',
+            'fact': 'Tugas X open',
+            'quote': 'masih open',
+            'valid_at': _dt(14).isoformat(),
+            'invalid_at': None,
+            'created_at': _dt(18).isoformat(),  # import time 18:00 != message time 14:00
+            'reference_time': None,
+            'review_status': 'approved',
+            'episodes': ['ep1'],
+        }
+    ]
+    with patch('app.kbs.neo4j_bridge.V.require_kg', AsyncMock(return_value=fake_kg)), patch(
+        'app.kbs.neo4j_bridge.V._q', AsyncMock(side_effect=[node_rows, ep_rows, edge_rows])
+    ):
+        snap = await snapshot_from_neo4j(None, 'demo', 'v1')
+    assert snap.assertions[0].evidence_groups[0].items[0].recorded_at == _dt(14)
+    assert evaluate_cq(snap, 'CQ8', valid_at=_dt(14, 30), evidence_cutoff=_dt(15), target_id='t_x').status == 'Supported'

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Play, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, Play, ShieldAlert } from 'lucide-react'
 
 import { Field, SelectField } from '@/components/common/Field'
 import Badge from '@/components/ui/Badge'
@@ -219,6 +219,19 @@ export default function RuleReasoningPanel({ kg, version }: { kg: string; versio
               <ul className="space-y-1 text-xs">
                 {result.conflicts.map((c, i) => (
                   <li key={i}>• {formatConflict(c)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {(result.warnings?.length ?? 0) > 0 && (
+            <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+              <p className="mb-1 flex items-center gap-1 font-semibold uppercase text-amber-700 dark:text-amber-400">
+                <AlertTriangle className="size-3.5" /> Peringatan Konsistensi Tipe
+              </p>
+              <ul className="list-disc space-y-0.5 pl-4">
+                {result.warnings!.map((w, i) => (
+                  <li key={i}>{humanize(w)}</li>
                 ))}
               </ul>
             </div>
