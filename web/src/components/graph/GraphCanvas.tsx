@@ -20,6 +20,8 @@ const NodeBorder = createNodeBorderProgram({
   ]
 })
 
+const pairKey = (a: string, b: string) => (a < b ? `${a}\0${b}` : `${b}\0${a}`)
+
 function buildGraph(data: GraphData) {
   const g = new Graph({ multi: true })
   for (const n of data.nodes) {
@@ -34,10 +36,23 @@ function buildGraph(data: GraphData) {
       borderSize: n.mark ? 0.3 : 0.18
     })
   }
+  // Combine parallel edge labels per node pair so straight lines don't render overlapping text.
+  const pairLabels = new Map<string, string[]>()
+  for (const e of data.edges) {
+    if (!g.hasNode(e.source) || !g.hasNode(e.target) || !e.label) continue
+    const k = pairKey(e.source, e.target)
+    const list = pairLabels.get(k) ?? []
+    if (!list.includes(e.label)) list.push(e.label)
+    pairLabels.set(k, list)
+  }
+  const labeledPairs = new Set<string>()
   for (const e of data.edges) {
     if (!g.hasNode(e.source) || !g.hasNode(e.target)) continue
+    const k = pairKey(e.source, e.target)
+    const label = labeledPairs.has(k) ? '' : (pairLabels.get(k)?.join(' · ') ?? e.label)
+    labeledPairs.add(k)
     g.addEdgeWithKey(e.id, e.source, e.target, {
-      label: e.label,
+      label,
       size: e.tone && e.tone !== 'old' ? 2 : 1.25,
       color: e.tone ? EDGE_TONE[e.tone] : undefined
     })

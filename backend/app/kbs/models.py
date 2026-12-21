@@ -20,6 +20,15 @@ ReviewStatus = Literal['pending', 'approved', 'rejected']
 ClaimStatus = Literal['Supported', 'Contradicted', 'Undetermined', 'Conflict']
 CQId = Literal['CQ1', 'CQ2', 'CQ3', 'CQ4', 'CQ5', 'CQ6', 'CQ7', 'CQ8']
 
+PREDICATE_ARG_TYPES: dict[Predicate, tuple[EntityKind, EntityKind | None]] = {
+    'PART_OF': ('Task', 'Project'),
+    'ASSIGNED_TO': ('Task', 'Person'),
+    'PRIMARY_OWNER': ('Task', 'Person'),
+    'DEPENDS_ON': ('Task', 'Task'),
+    'DUE_AT': ('Task', None),
+    'HAS_STATUS': ('Task', None),
+}
+
 
 class EntityRecord(BaseModel):
     id: str
@@ -94,3 +103,32 @@ class ReasonResult(BaseModel):
     items: list[dict[str, Any]] = Field(default_factory=list)
     conflicts: list[dict[str, Any]] = Field(default_factory=list)
     missing_premises: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+def validate_assertion_types(assertion: Assertion, entities: dict[str, EntityRecord]) -> str | None:
+    """Return an error message if assertion subject/object entity kinds or literal values violate predicate signature."""
+    expected_subj, expected_obj = PREDICATE_ARG_TYPES[assertion.predicate]
+    subj = entities.get(assertion.subject)
+    if subj is None or subj.kind != expected_subj:
+        actual = subj.kind if subj else 'unknown'
+        subj_name = subj.label if subj else assertion.subject
+        return f'{assertion.predicate} membutuhkan subjek bertipe {expected_subj}, ditemukan {actual} ({subj_name}).'
+    if expected_obj is not None:
+        obj_id = str(assertion.object_value)
+        obj = entities.get(obj_id)
+        if obj is None or obj.kind != expected_obj:
+            actual = obj.kind if obj else 'unknown'
+            obj_name = obj.label if obj else obj_id
+            return f'{assertion.predicate} membutuhkan objek bertipe {expected_obj}, ditemukan {actual} ({obj_name}).'
+    elif assertion.predicate == 'HAS_STATUS':
+        val = str(assertion.object_value).strip().lower()
+        if val not in ('open', 'done'):
+            return f"HAS_STATUS hanya mendukung nilai 'open' atau 'done', ditemukan '{assertion.object_value}'."
+    elif assertion.predicate == 'DUE_AT':
+        if not isinstance(assertion.object_value, datetime):
+            try:
+                datetime.fromisoformat(str(assertion.object_value))
+            except ValueError:
+                return f"DUE_AT membutuhkan timestamp ISO 8601 yang valid, ditemukan '{assertion.object_value}'."
+    return None

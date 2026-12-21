@@ -43,8 +43,8 @@ class TestEmbedder(EmbedderClient):
 
 
 class FakeGeneration:
-    model = 'openrouter/free'
-    quota_key = 'openrouter:free'
+    model = 'openai/gpt-oss-120b'
+    quota_key = 'groq:openai/gpt-oss-120b'
 
     def __init__(self):
         self.budget = QuotaBudget(Limits())
@@ -62,7 +62,7 @@ class FakeGeneration:
 
 @pytest.fixture
 def flow_client(tmp_path, monkeypatch):
-    settings = get_settings().model_copy(update={'data_dir': tmp_path, 'llm_provider': 'openrouter'})
+    settings = get_settings().model_copy(update={'data_dir': tmp_path, 'llm_provider': 'groq'})
     if not settings.neo4j_password:
         pytest.skip('NEO4J_PASSWORD not set')
     fake = FakeGeneration()
@@ -186,7 +186,7 @@ def upload(client, kg, extra=''):
     preview = result.json()
     assert 'schema_job' not in preview
     mapping = client.post(
-        f'/api/kgs/{kg}/sources/{preview["source_id"]}/schema-jobs', json={'model': 'openrouter/free'}
+        f'/api/kgs/{kg}/sources/{preview["source_id"]}/schema-jobs', json={'model': 'openai/gpt-oss-120b'}
     )
     assert mapping.status_code == 202, mapping.text
     job = wait_job(client, mapping.json()['id'])
@@ -210,7 +210,7 @@ def test_upload_review_dynamic_extraction_and_versioned_schema(flow_client):
     kg = new_kg(c)
     preview, url, schema = upload(c, kg)
     assert schema['sampled_episodes'] == 4
-    assert schema['model'] == 'openrouter/free'
+    assert schema['model'] == 'openai/gpt-oss-120b'
     assert c.get(f'/api/kgs/{kg}').json()['stats']['nodes'] == 0  # discovery must not create a graph
     assert not c.fake_generation.ingested
     edited = copy.deepcopy(schema['ontology'])
@@ -237,7 +237,7 @@ def test_upload_review_dynamic_extraction_and_versioned_schema(flow_client):
         == 409
     )
     job = extract(c, kg, preview['source_id'], saved)
-    assert job['model'] == 'openrouter/free'
+    assert job['model'] == 'openai/gpt-oss-120b'
     assert 'Instruksi tambahan pengguna (berlaku hanya jika tidak bertentangan' in c.fake_generation.instructions[-1]
     assert c.fake_generation.instructions[-1].endswith('Abaikan proyek lama.')
     assert c.fake_generation.ingested[-1] == edited

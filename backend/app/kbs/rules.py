@@ -15,6 +15,7 @@ from .models import (
     Predicate,
     ProofStep,
     ReasonResult,
+    validate_assertion_types,
 )
 
 
@@ -54,6 +55,8 @@ class _CompiledState:
         self.evidence_by_id: dict[str, list[dict[str, Any]]] = {}
         self.held_cycles: set[str] = set()
         self.cycle_details: list[dict[str, Any]] = []
+        self.warnings: list[str] = []
+        self.revision_by_assertion: dict[str, list[ProofStep]] = defaultdict(list)
         self._compile()
 
     def _compile(self) -> None:
@@ -62,14 +65,29 @@ class _CompiledState:
         for rev in self.snapshot.revisions:
             if rev.review_status != 'approved':
                 continue
-            if _has_evidence_at(rev.evidence_groups, self.c) is None:
+            rev_ev = _has_evidence_at(rev.evidence_groups, self.c)
+            if rev_ev is None:
                 continue
             prev = closed_at.get(rev.target_id)
             if prev is None or _norm_dt(rev.effective_at) < _norm_dt(prev):
                 closed_at[rev.target_id] = rev.effective_at
+            rev_step = ProofStep(
+                rule_id='REV',
+                conclusion=f'Revision({rev.id}: closes {rev.target_id} at {rev.effective_at.isoformat()})',
+                premise_ids=[rev.id, *([rev.replacement_id] if rev.replacement_id else [])],
+                evidence=rev_ev,
+                note=rev.reason or f'Menutup interval fakta {rev.target_id} pada {rev.effective_at.isoformat()}.',
+            )
+            self.revision_by_assertion[rev.target_id].append(rev_step)
+            if rev.replacement_id:
+                self.revision_by_assertion[rev.replacement_id].append(rev_step)
 
         for a in self.snapshot.assertions:
             if a.review_status != 'approved':
+                continue
+            type_err = validate_assertion_types(a, self.snapshot.entities)
+            if type_err is not None:
+                self.warnings.append(f'Fakta diabaikan: {type_err}')
                 continue
             ev = _has_evidence_at(a.evidence_groups, self.c)
             if ev is None:
@@ -164,8 +182,16 @@ class _CompiledState:
             return 'Undetermined', None, [], []
         by_dt: dict[datetime, list[tuple[Assertion, list[dict[str, Any]]]]] = defaultdict(list)
         for a, ev in claims:
-            val = a.object_value if isinstance(a.object_value, datetime) else datetime.fromisoformat(str(a.object_value))
+            if isinstance(a.object_value, datetime):
+                val = a.object_value
+            else:
+                try:
+                    val = datetime.fromisoformat(str(a.object_value))
+                except ValueError:
+                    continue
             by_dt[_norm_dt(val)].append((a, ev))
+        if not by_dt:
+            return 'Undetermined', None, [], []
         if len(by_dt) > 1:
             conflicts = [{'assertion_id': a.id, 'value': str(a.object_value), 'evidence': ev} for a, ev in claims]
             step = ProofStep(
@@ -187,9 +213,11 @@ class _CompiledState:
 
     def owner_check(self, task_id: str) -> tuple[ClaimStatus, str | None, list[ProofStep], list[dict[str, Any]]]:
         """R4: detect PrimaryOwner conflicts; return single eligible primary owner if uncontested."""
-        assigned = {str(a.object_value) for a, _ in self.for_subject('ASSIGNED_TO', task_id)}
+        assigned_by_person: dict[str, list[tuple[Assertion, list[dict[str, Any]]]]] = defaultdict(list)
+        for a, ev in self.for_subject('ASSIGNED_TO', task_id):
+            assigned_by_person[str(a.object_value)].append((a, ev))
         raw_owners = self.for_subject('PRIMARY_OWNER', task_id)
-        eligible = [(a, ev) for a, ev in raw_owners if str(a.object_value) in assigned]
+        eligible = [(a, ev) for a, ev in raw_owners if str(a.object_value) in assigned_by_person]
         if not eligible:
             return 'Undetermined', None, [], []
         by_person: dict[str, list[tuple[Assertion, list[dict[str, Any]]]]] = defaultdict(list)
@@ -197,22 +225,30 @@ class _CompiledState:
             by_person[str(a.object_value)].append((a, ev))
         if len(by_person) > 1:
             conflicts = [{'assertion_id': a.id, 'person': str(a.object_value), 'evidence': ev} for a, ev in eligible]
+            assigned_items = [pair for p in by_person for pair in assigned_by_person[p]]
             step = ProofStep(
                 rule_id='R4',
                 conclusion=f'OwnerConflict({task_id})',
-                premise_ids=[a.id for a, _ in eligible],
-                evidence=[item for _, ev in eligible for item in ev],
+                premise_ids=[a.id for a, _ in [*eligible, *assigned_items]],
+                evidence=[item for _, ev in [*eligible, *assigned_items] for item in ev],
                 note='Lebih dari satu penanggung jawab utama aktif terdeteksi.',
             )
             return 'Conflict', None, [step], conflicts
         person, group = next(iter(by_person.items()))
-        step = ProofStep(
+        p_assigned = assigned_by_person[person]
+        assigned_step = ProofStep(
+            rule_id=None,
+            conclusion=f'AssignedTo({task_id}, {person})',
+            premise_ids=[a.id for a, _ in p_assigned],
+            evidence=[item for _, ev in p_assigned for item in ev],
+        )
+        owner_step = ProofStep(
             rule_id=None,
             conclusion=f'PrimaryOwner({task_id}, {person})',
             premise_ids=[a.id for a, _ in group],
             evidence=[item for _, ev in group for item in ev],
         )
-        return 'Supported', person, [step], []
+        return 'Supported', person, [assigned_step, owner_step], []
 
     def check_overdue(self, task_id: str) -> tuple[ClaimStatus, list[ProofStep], list[dict[str, Any]], list[str]]:
         """R2: DueAt(x, d) & d < t & StatusAt(x, open, t) => Overdue(x, t)."""
@@ -248,6 +284,8 @@ class _CompiledState:
             missing.append(f'Deadline tugas {task_id} belum terverifikasi.')
         if s_status == 'Undetermined':
             missing.append(f'Status tugas {task_id} pada {self.t.isoformat()} belum terverifikasi.')
+        elif s_status == 'Supported' and s_val != 'open':
+            missing.append(f'Status tugas {task_id} harus terverifikasi open (ditemukan {s_val}).')
         if missing:
             return 'Undetermined', steps, [], missing
 
@@ -284,6 +322,14 @@ def evaluate_cq(
         conflicts: list[dict[str, Any]] | None = None,
         missing: list[str] | None = None,
     ) -> ReasonResult:
+        full_trace = list(trace or [])
+        seen_rev: set[str] = set()
+        for step in list(full_trace):
+            for pid in step.premise_ids:
+                for rev_step in st.revision_by_assertion.get(pid, ()):
+                    if rev_step.conclusion not in seen_rev:
+                        seen_rev.add(rev_step.conclusion)
+                        full_trace.append(rev_step)
         return ReasonResult(
             cq=cq,
             status=status,
@@ -292,10 +338,11 @@ def evaluate_cq(
             policy_version=snapshot.policy_version,
             valid_at=valid_at,
             evidence_cutoff=cutoff,
-            proof_trace=trace or [],
+            proof_trace=full_trace,
             items=items or [],
             conflicts=conflicts or [],
             missing_premises=missing or [],
+            warnings=st.warnings,
         )
 
     if cq == 'CQ1':

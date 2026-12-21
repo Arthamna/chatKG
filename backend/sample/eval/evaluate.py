@@ -75,8 +75,64 @@ def _gt_sets(sc: dict) -> tuple[set[tuple[str, str]], set[tuple[str, str, str]]]
     return gt_entities, gt_facts
 
 
-def check_ground_truth_cqs(gt: dict) -> tuple[int, int]:
+def _check_scenario_conflicts(sc: dict, snap: GraphSnapshot) -> tuple[int, int]:
+    """Verify expected_conflicts (or absence of conflicts) for a ground-truth scenario."""
+    timestamps = [a.valid_from for a in snap.assertions]
+    timestamps.extend(
+        item.recorded_at for a in snap.assertions for grp in a.evidence_groups for item in grp.items
+    )
+    timestamps.extend(datetime.fromisoformat(q['valid_at']) for q in sc.get('competency_questions', []))
+    eval_time = max(timestamps)
+
+    res_cq7 = evaluate_cq(snap, 'CQ7', valid_at=eval_time, target_id=None)
+    res_cq5 = evaluate_cq(snap, 'CQ5', valid_at=eval_time, target_id=None)
+    expected = sc.get('expected_conflicts', [])
+
+    if not expected:
+        ok = res_cq7.status != 'Conflict' and not res_cq5.conflicts
+        if not ok:
+            print(
+                f"[FAIL CONFLICT] {sc['id']}: expected no conflicts, "
+                f"got CQ7={res_cq7.status}, cycles={len(res_cq5.conflicts)}"
+            )
+        return (1 if ok else 0), 1
+
+    passed, total = 0, 0
+    for exp in expected:
+        total += 1
+        ctype = exp['type']
+        if ctype == 'OwnerConflict':
+            res_task = evaluate_cq(snap, 'CQ7', valid_at=eval_time, target_id=exp['task'])
+            got_owners = {c.get('person') for c in res_task.conflicts}
+            ok = res_task.status == 'Conflict' and got_owners == set(exp['owners'])
+            if not ok:
+                print(
+                    f"[FAIL CONFLICT] {sc['id']} OwnerConflict({exp['task']}): "
+                    f"got status={res_task.status}, owners={sorted(got_owners)} vs {exp['owners']}"
+                )
+        elif ctype == 'depends_on_cycle':
+            got_edges = {
+                f"{c['source']} -> {c['target']}"
+                for c in res_cq5.conflicts
+                if c.get('type') == 'depends_on_cycle'
+            }
+            ok = got_edges == set(exp['edges'])
+            if not ok:
+                print(
+                    f"[FAIL CONFLICT] {sc['id']} depends_on_cycle: "
+                    f"got {sorted(got_edges)} vs {exp['edges']}"
+                )
+        else:
+            ok = False
+            print(f"[FAIL CONFLICT] {sc['id']}: unknown conflict type {ctype}")
+        if ok:
+            passed += 1
+    return passed, total
+
+
+def check_ground_truth_cqs(gt: dict) -> tuple[int, int, int, int]:
     total, passed = 0, 0
+    conf_total, conf_passed = 0, 0
     for sc in gt['scenarios']:
         entities = {e['id']: EntityRecord(**e) for e in sc['entities']}
         assertions = [
@@ -139,10 +195,13 @@ def check_ground_truth_cqs(gt: dict) -> tuple[int, int]:
                 passed += 1
             else:
                 print(f"[FAIL CQ] {sc['id']} {q['cq']} target={q.get('target')}: got {res.status} vs {q['expected_status']}")
-    return passed, total
+        cp, ct = _check_scenario_conflicts(sc, snap)
+        conf_passed += cp
+        conf_total += ct
+    return passed, total, conf_passed, conf_total
 
 
-async def run_live_eval(gt: dict) -> None:
+async def run_live_eval(gt: dict, *, show_errors: bool = False) -> None:
     s = get_settings()
     llm = build_generation(s, build_budget(s))
     ontology, _ = deterministic_coordination_schema(Ontology(), 1)
@@ -170,6 +229,7 @@ async def run_live_eval(gt: dict) -> None:
     )
 
     tot_tp = tot_fp = tot_fn = 0
+    errors_by_sc: list[tuple[str, list[tuple[str, ...]], list[tuple[str, ...]]]] = []
     print('| Skenario | GT | Pred | TP | FP | FN | Precision | Recall | F1 |')
     print('| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |')
     for sc in gt['scenarios']:
@@ -189,6 +249,11 @@ async def run_live_eval(gt: dict) -> None:
         tot_tp += int(m['tp'])
         tot_fp += int(m['fp'])
         tot_fn += int(m['fn'])
+        if show_errors:
+            fps = sorted(pred_facts - gt_facts)
+            fns = sorted(gt_facts - pred_facts)
+            if fps or fns:
+                errors_by_sc.append((sc['id'], fps, fns))
         print(
             f"| {sc['id']} | {len(gt_facts)} | {len(pred_facts)} | {m['tp']} | {m['fp']} | {m['fn']} | {m['precision']}% | {m['recall']}% | {m['f1']}% |"
         )
@@ -197,20 +262,33 @@ async def run_live_eval(gt: dict) -> None:
     r = tot_tp / (tot_tp + tot_fn) if (tot_tp + tot_fn) else 0.0
     f1 = (2 * p * r / (p + r)) if (p + r) else 0.0
     print(f'| **TOTAL** | {tot_tp + tot_fn} | {tot_tp + tot_fp} | {tot_tp} | {tot_fp} | {tot_fn} | **{p*100:.1f}%** | **{r*100:.1f}%** | **{f1*100:.1f}%** |')
+    if show_errors and errors_by_sc:
+        print('\nDetail Kesalahan (FP & FN):')
+        for sc_id, fps, fns in errors_by_sc:
+            print(f'\n[{sc_id}]')
+            for s, rel, o in fps:
+                print(f'  FP: ({s}, {rel}, {o})')
+            for s, rel, o in fns:
+                print(f'  FN: ({s}, {rel}, {o})')
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--live', action='store_true', help='Jalankan ekstraksi LLM 1-request pada seluruh skenario')
     parser.add_argument('--check-gt', action='store_true', help='Verifikasi ground_truth.json dan semua CQ')
+    parser.add_argument('--show-errors', action='store_true', help='Cetak daftar fakta FP dan FN per skenario')
     args = parser.parse_args()
 
     gt = json.loads(GT_PATH.read_text(encoding='utf-8'))
     total_assertions = sum(len(sc['assertions']) for sc in gt['scenarios'])
-    passed, total_cq = check_ground_truth_cqs(gt)
-    print(f'Ground truth: {len(gt["scenarios"])} skenario, {total_assertions} assertion unik, CQ rule check: {passed}/{total_cq} lulus.')
+    passed, total_cq, conf_passed, conf_total = check_ground_truth_cqs(gt)
+    print(
+        f'Ground truth: {len(gt["scenarios"])} skenario, {total_assertions} assertion unik, '
+        f'CQ rule check: {passed}/{total_cq} lulus, '
+        f'conflict check: {conf_passed}/{conf_total} lulus.'
+    )
     if args.live:
-        asyncio.run(run_live_eval(gt))
+        asyncio.run(run_live_eval(gt, show_errors=args.show_errors))
 
 
 if __name__ == '__main__':

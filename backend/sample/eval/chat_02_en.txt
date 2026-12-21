@@ -1,0 +1,42 @@
+[05/12/26, 10.00.00] Messages and calls are end-to-end encrypted. No one outside of this chat, not even WhatsApp, can read or listen to them.
+[05/12/26, 10.00.20] Elena: p
+[05/12/26, 10.00.45] Elena: hey folks, anyone awake yet? coffee is kicking in slowly today
+[05/12/26, 10.01.10] Liam: <stiker tidak disertakan>
+[05/12/26, 10.01.30] Liam: barely awake haha, pulled a late night debugging PyTorch
+[05/12/26, 10.02.00] Elena: Hey everyone, let's organize Proyek NLP Benchmark today.
+[05/12/26, 10.02.40] You: morning! yeah we really need to lock down the roles before our advisor asks for a progress report
+[05/12/26, 10.04.00] You: Sure! Corpus Cleaning is part of Proyek NLP Benchmark. I'll work on Corpus Cleaning and be its primary owner until 14:00 today.
+[05/12/26, 10.05.00] Elena: awesome, thanks for taking the morning shift on that
+[05/12/26, 10.06.00] Liam: Got it. I'll also help with Corpus Cleaning.
+[05/12/26, 10.07.00] You: great, the tokenization edge cases are mostly in the Indonesian-English mixed tweets
+[05/12/26, 10.08.00] Liam: Meanwhile, Baseline Eval is part of Proyek NLP Benchmark. I'm taking Baseline Eval as primary owner.
+[05/12/26, 10.09.10] Elena: nice, are we using the same zero-shot prompt template from last week?
+[05/12/26, 10.10.00] Elena: I'll join Baseline Eval too so we can run the scripts faster.
+[05/12/26, 10.11.00] Liam: yeah same template, just swapping out the dataset loader
+[05/12/26, 10.12.00] You: Also, Paper Draft belongs to Proyek NLP Benchmark, and Elena is assigned to Paper Draft.
+[05/12/26, 10.13.00] Elena: sounds good, I'll start drafting the methodology section once the numbers are in
+[05/12/26, 10.14.00] Liam: Baseline Eval depends on Corpus Cleaning finishing first.
+[05/12/26, 10.15.00] You: Wait, Corpus Cleaning also depends on Baseline Eval's schema format before we finalize it!
+[05/12/26, 10.15.30] Liam: uh oh, sounds like we need to agree on the JSON schema first before either one finishes
+[05/12/26, 10.16.00] Elena: <stiker tidak disertakan>
+[05/12/26, 10.17.00] Elena: let's just hop on a quick 5-minute huddle later if that gets messy
+[05/12/26, 10.18.00] You: <gambar tidak disertakan>
+[05/12/26, 10.18.20] You: oops wrong screenshot, meant to send that to my lab group
+[05/12/26, 10.18.40] You: Pesan ini dihapus
+[05/12/26, 10.20.00] Liam: lol all good, back to work
+[05/12/26, 11.25.00] Elena: [Diteruskan] Reminder: lab server GPU #2 will undergo maintenance tonight at 23:00
+[05/12/26, 11.27.00] Liam: good to know, better finish our runs before evening
+[05/12/26, 11.30.00] You: Status update: Corpus Cleaning and Baseline Eval are both still open.
+[05/12/26, 11.35.00] Elena: thanks for the heads up!
+[05/12/26, 12.10.00] Elena: hey Liam, how's the plotting script going?
+[05/12/26, 12.12.00] Liam: taking longer than expected, matplotlib keeps clipping the legend
+[05/12/26, 12.15.00] Elena: Actually, I'm taking over as primary owner of Baseline Eval right now so Liam can focus on plots.
+[05/12/26, 12.17.00] You: wait did you two actually agree to switch or are both of you claiming it now lol
+[05/12/26, 12.18.00] Liam: <stiker tidak disertakan>
+[05/12/26, 12.20.00] You: anyway I'm grabbing lunch at the cafeteria, back in 30 mins
+[05/12/26, 13.55.00] You: alright, almost 14:00, pushing my latest cleaning script to git now
+[05/12/26, 14.00.00] Liam: As planned, I'm taking over as primary owner of Corpus Cleaning starting at 14:00.
+[05/12/26, 14.02.00] You: awesome, all yours Liam!
+[05/12/26, 14.03.00] Elena: anyone want iced americano? I'm walking past the cafe
+[05/12/26, 14.04.00] You: yes please, less sugar!
+[05/12/26, 14.05.00] Liam: Pesan ini dihapus
